@@ -288,11 +288,17 @@ function holidayName(y,m,d){return holidays[y+'-'+String(m).padStart(2,'0')+'-'+
 document.querySelectorAll('.logoimg').forEach(i=>i.src=document.querySelector('link[rel=icon]').href);
 let user=sessionStorage.getItem('user');
 async function sha256Hex(t){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function login(){let u=uid.value.trim().toLowerCase();err.textContent='Memeriksa…';let h='';try{h=await sha256Hex(pin.value)}catch(e){}
- try{const rows=await sbRpc('login_user',{p_id:u,p_pin_hash:h});
+async function login(){let u=uid.value.trim();err.textContent='Memeriksa…';let h='';try{h=await sha256Hex(pin.value)}catch(e){}
+ /* ID di server case-sensitive (mis. 'Rizki' huruf R besar): coba persis
+    seperti diketik, lalu varian huruf besar/kecil pertamanya. Dulu ID
+    di-lowercase sehingga login server gagal, jatuh ke fallback lokal,
+    dan set_photo_url ditolak karena ID tidak sama persis. */
+ const variants=[u];const alt=u.charAt(0)==u.charAt(0).toUpperCase()?u.charAt(0).toLowerCase()+u.slice(1):u.charAt(0).toUpperCase()+u.slice(1);
+ if(alt&&alt!=u)variants.push(alt);
+ for(const v of variants){try{const rows=await sbRpc('login_user',{p_id:v,p_pin_hash:h});
   if(rows&&rows.length){auth={id:rows[0].id,name:rows[0].name,role:rows[0].role,pinHash:h,photo_url:rows[0].photo_url||null};user=auth.name;sessionStorage.setItem('rr-auth',JSON.stringify(auth));sessionStorage.setItem('user',user);err.textContent='';enter();return}
- }catch(e){}
- if(u=='rizki'&&h=='7749337afa5781eb4500f22221615ff19208b3ca6b3c043562b93ec069ae3784'){auth={id:'rizki',name:'Rizki',role:'admin',pinHash:h};user='Rizki';sessionStorage.setItem('rr-auth',JSON.stringify(auth));sessionStorage.setItem('user',user);err.textContent='';enter()}
+ }catch(e){break}}
+ if(u.toLowerCase()=='rizki'&&h=='7749337afa5781eb4500f22221615ff19208b3ca6b3c043562b93ec069ae3784'){auth={id:'Rizki',name:'Rizki',role:'admin',pinHash:h};user='Rizki';sessionStorage.setItem('rr-auth',JSON.stringify(auth));sessionStorage.setItem('user',user);err.textContent='';enter()}
  else err.textContent='ID User atau PIN salah.'}
 function enter(){if(auth)user=auth.name;document.body.classList.add('logged-in');uname.textContent=user;paintAvatar();month.value='2026-12';pjpDate.value='';
  const adm=isAdmin();
@@ -310,8 +316,15 @@ function paintAvatar(){const photo=auth&&auth.photo_url;if(photo){uavatar.innerH
 function openPhoto(){pvName.textContent=user||'';photoMsg.textContent='';const photo=auth&&auth.photo_url;pvBig.innerHTML='';if(photo){const img=document.createElement('img');img.src=photo;img.alt='Foto profil '+user;pvBig.appendChild(img)}else pvBig.textContent=(user||'?').charAt(0).toUpperCase();photoRemove.style.display=photo?'':'none';photoview.hidden=false}
 function closePhoto(){photoview.hidden=true}
 document.addEventListener('keydown',e=>{if(e.key=='Escape')closePhoto()});
-async function savePhotoUrl(url){const ok=await sbRpc('set_photo_url',{p_id:auth.id,p_pin_hash:auth.pinHash,p_photo_url:url});if(ok!==true)throw new Error('ditolak');auth.photo_url=url||null;sessionStorage.setItem('rr-auth',JSON.stringify(auth));paintAvatar();openPhoto()}
-async function removePhoto(){if(!auth)return;photoMsg.textContent='Menghapus foto dari server…';try{await savePhotoUrl('');photoMsg.textContent='Foto profil dihapus dari server.'}catch(e){photoMsg.textContent='Foto tidak bisa dihapus — periksa koneksi, lalu coba lagi.'}}
+async function savePhotoUrl(url){
+ if(!auth||!auth.pinHash){const e=new Error('sesi-lama');e.stage='sesi';throw e}
+ const ids=[auth.id];const a=String(auth.id||'');
+ const alt=a.charAt(0)==a.charAt(0).toUpperCase()?a.charAt(0).toLowerCase()+a.slice(1):a.charAt(0).toUpperCase()+a.slice(1);
+ if(alt&&alt!=a)ids.push(alt);
+ for(const id of ids){const ok=await sbRpc('set_photo_url',{p_id:id,p_pin_hash:auth.pinHash,p_photo_url:url});
+  if(ok===true){auth.id=id;auth.photo_url=url||null;sessionStorage.setItem('rr-auth',JSON.stringify(auth));paintAvatar();openPhoto();return}}
+ const e=new Error('ditolak');e.stage='ditolak';throw e}
+async function removePhoto(){if(!auth)return;photoMsg.textContent='Menghapus foto dari server…';try{await savePhotoUrl('');photoMsg.textContent='Foto profil dihapus dari server.'}catch(e){photoMsg.textContent=e&&e.stage?'Foto tidak bisa dihapus — Keluar, masuk lagi, lalu coba lagi.':'Foto tidak bisa dihapus — periksa koneksi, lalu coba lagi.'}}
 document.getElementById('photoInput').addEventListener('change',function(){
  const file=this.files&&this.files[0];this.value='';if(!file||!auth)return;
  const url=URL.createObjectURL(file),img=new Image();
@@ -324,11 +337,30 @@ document.getElementById('photoInput').addEventListener('change',function(){
    if(!blob){photoMsg.textContent='Foto tidak bisa diproses di perangkat ini.';return}
    try{
     const fname=auth.id+'-'+Date.now()+'.jpg';
-    const r=await fetch(SB_URL+'/storage/v1/object/avatars/'+encodeURIComponent(fname),{method:'POST',headers:{'apikey':SB_ANON,'Authorization':'Bearer '+SB_ANON,'Content-Type':'image/jpeg'},body:blob});
-    if(!r.ok)throw new Error('HTTP '+r.status);
+    const upUrl=SB_URL+'/storage/v1/object/avatars/'+encodeURIComponent(fname);
+    let lastErr=null,uploaded=false;
+    for(let attempt=0;attempt<2&&!uploaded;attempt++){
+     try{
+      const ctl=('AbortController' in window)?new AbortController():null;
+      const timer=ctl?setTimeout(()=>ctl.abort(),45000):null;
+      /* Tanpa x-upsert: anon hanya punya policy INSERT di bucket avatars,
+         upsert (UPDATE) ditolak RLS. Retry nama sama: HTTP 409 berarti
+         unggahan pertama sebenarnya sudah mendarat. */
+      const r=await fetch(upUrl,{method:'POST',headers:{'apikey':SB_ANON,'Authorization':'Bearer '+SB_ANON,'Content-Type':'image/jpeg'},body:blob,signal:ctl?ctl.signal:undefined});
+      if(timer)clearTimeout(timer);
+      if(!r.ok){const t=await r.text().catch(()=> '');
+       if(r.status!=409&&t.indexOf('KeyAlreadyExists')<0)throw new Error('HTTP '+r.status)}
+      uploaded=true;
+     }catch(e){lastErr=e;if(attempt==0)await new Promise(res=>setTimeout(res,2000))}
+    }
+    if(!uploaded){const e=lastErr||new Error('unggah');e.stage='unggah';throw e}
     await savePhotoUrl(SB_URL+'/storage/v1/object/public/avatars/'+encodeURIComponent(fname));
     photoMsg.textContent='Foto berhasil diganti dan tersimpan di server.';
-   }catch(e){photoMsg.textContent='Foto gagal diunggah — periksa koneksi internet, lalu coba lagi.'}
+   }catch(e){
+    photoMsg.textContent=e&&e.stage=='sesi'?'Sesi lama tidak punya kredensial server — Keluar, masuk lagi, lalu ganti foto.'
+     :e&&e.stage=='ditolak'?'Foto terunggah tapi server menolak menyimpan — Keluar, masuk lagi dengan ID persis seperti terdaftar, lalu coba lagi.'
+     :'Foto gagal diunggah — periksa koneksi internet, lalu coba lagi.';
+   }
   },'image/jpeg',0.85);
  };
  img.onerror=function(){URL.revokeObjectURL(url);photoMsg.textContent='File itu tidak bisa dibaca sebagai gambar.'};
