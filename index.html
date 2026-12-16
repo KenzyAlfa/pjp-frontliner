@@ -141,6 +141,7 @@ body.logged-in .loginwrap{display:none}
 .pjp-rep-section{margin-top:22px}.pjp-rep-section>h3{margin:0 0 10px}.readonly-value{background:#f4f7f5;border:1px solid var(--line);border-radius:9px;padding:10px;min-height:42px;font-size:14px;overflow-wrap:anywhere}
 
 .createdby{text-align:center;color:var(--muted);font-size:13px;font-weight:700;padding:16px 10px 22px}
+.ach-map{height:520px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#e8f2ee;z-index:0}.ach-pin-label{background:#fff;border:1px solid #b9cec4;border-radius:8px;box-shadow:0 2px 8px #17352b26;color:#17352b;font-size:11px;font-weight:700;line-height:1.25;padding:3px 6px;text-align:center}.ach-pin-label:before{display:none}@media(max-width:640px){.ach-map{height:420px}}
 /* geomaps PJP */
 .pjp-map-card{margin-top:18px}.pjp-map{height:460px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#e8f2ee;z-index:0}.pjp-map-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:12px}.pjp-map-item{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfdfc}.pjp-map-item b{display:block}.pjp-map-item a{color:var(--green);font-weight:700;text-decoration:none}.leaflet-container{font:inherit}
 @media(max-width:640px){.pjp-map{height:360px}}
@@ -188,6 +189,7 @@ body.logged-in .loginwrap{display:none}
  <div class="card"><h3>Top 10 Account (Pcs)</h3><div id="achTopAccount"></div></div>
  <div class="card"><h3>Sales by SPG (Pcs)</h3><div id="achBySpg"></div></div>
 </div>
+<div class="card"><h3>Geomaps Pencapaian per Store</h3><div id="achMap" class="ach-map" aria-label="Peta pencapaian per store"></div><p class="note" id="achMapNote"></p></div>
 <div class="card"><h3>Top Products (Pcs)</h3><div id="achTopProducts"></div></div>
 <div class="card"><h3>Achievement vs Target — Pringles + Kellogg</h3><div id="achVsTarget"></div></div>
 </section>
@@ -233,7 +235,7 @@ async function login(){let u=uid.value.trim().toLowerCase();err.textContent='Mem
 function enter(){document.body.classList.add('logged-in');uname.textContent=user;uavatar.textContent=user.charAt(0).toUpperCase();month.value='2026-12';pjpDate.value='';render()}
 
 function logout(){sessionStorage.removeItem('user');location.reload()}
-function show(id){['ach','freedisplay','pjp'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!=id));document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('active',b.dataset.page==id));window.scrollTo(0,0);if(id=='pjp')setTimeout(()=>{if(pjpMap)pjpMap.invalidateSize();else render()},50)}
+function show(id){['ach','freedisplay','pjp'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!=id));document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('active',b.dataset.page==id));window.scrollTo(0,0);if(id=='pjp')setTimeout(()=>{if(pjpMap)pjpMap.invalidateSize();else render()},50);if(id=='ach')setTimeout(()=>{renderAch();if(achMap)achMap.invalidateSize()},50)}
 let selectedReps=new Set([Object.keys(coverage)[0]]),repChecksBuilt=false;
 function pjpKey(name){return 'pjp-'+name+'-'+month.value}
 function buildRepChecks(){
@@ -368,6 +370,22 @@ function achTableRows(c){
  let spgHtml='';Object.keys(c.perSpg).sort().forEach(name=>{const x=c.perSpg[name],groups=[['Pringles',x.ap,x.tp,c.useP],['Kellogg',x.ak,x.tk,c.useK]].filter(z=>z[3]);groups.forEach(([g,a,t],i)=>{const p=t?a/t*100:0;spgHtml+='<tr>'+(i==0?'<td rowspan="'+groups.length+'"><b>'+esc(name)+'</b></td>':'')+'<td>'+g+'</td><td class="num">'+achFmt(a)+'</td><td class="num">'+achFmt(t)+'</td><td class="num"><b>'+achPct(p)+'</b></td><td><div class="achbar"><i class="'+(p>=100?'':p>=90?'low':'under')+'" style="width:'+Math.min(100,p)+'%"></i></div></td></tr>'})});
  return {monthHtml:monthHtml||'<tr><td class="note">Tidak ada data target.</td></tr>',spgHtml:spgHtml||'<tr><td class="note">Tidak ada data target.</td></tr>'};
 }
+let achMap=null,achMapLayer=null,achMapRetry=false;
+function renderAchMap(rows,total){
+ const note=document.getElementById('achMapNote');if(!note)return;
+ const byStore=achAgg(rows,3,ACHD.stores);
+ if(!byStore.length){note.textContent='Tidak ada store pada filter aktif.';if(achMapLayer)achMapLayer.clearLayers();return}
+ note.textContent=byStore.length+' store pada filter aktif • total '+achFmt(total)+' pcs. Pin menampilkan nama store dan angka pencapaian (pcs + % dari total filter). Klik pin untuk alamat.';
+ if(!window.L){if(!achMapRetry){achMapRetry=true;setTimeout(()=>{achMapRetry=false;renderAch()},700)}return}
+ if(!achMap){achMap=L.map('achMap');L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(achMap);achMapLayer=L.layerGroup().addTo(achMap)}
+ achMapLayer.clearLayers();const bounds=[],max=Math.max(...byStore.map(x=>x[1]),1);
+ byStore.forEach(([store,n])=>{const g=STORE_GEO_BY_KEY[geoKey(store)];if(!g)return;const pct=total?n/total*100:0,latlng=[g.lat,g.lng];bounds.push(latlng);
+  L.circleMarker(latlng,{radius:7+13*Math.sqrt(n/max),color:'#0b6b4f',weight:2,fillColor:'#19a974',fillOpacity:.75}).addTo(achMapLayer)
+   .bindTooltip('<b>'+esc(store)+'</b><br>'+achFmt(n)+' pcs • '+achPct(pct),{permanent:true,direction:'top',offset:[0,-8],className:'ach-pin-label'})
+   .bindPopup('<b>'+esc(store)+'</b><br>Pencapaian: <b>'+achFmt(n)+' pcs</b> ('+achPct(pct)+' dari total filter)<br>'+esc(g.addr)+', '+esc(g.city)+'<br><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(g.name+' '+g.addr+', '+g.city)+'" target="_blank" rel="noopener">Buka di Google Maps</a>')});
+ if(bounds.length)achMap.fitBounds(bounds,{padding:[45,45],maxZoom:12});
+ setTimeout(()=>{if(achMap)achMap.invalidateSize()},60);
+}
 function renderAch(){
  const rows=achFilteredRows(),total=rows.reduce((s,r)=>s+r[5],0),c=achCalc(rows);
  const spgs=new Set(rows.map(r=>r[1])),stores=new Set(rows.map(r=>r[3])),days={};rows.forEach(r=>days[r[0]]=(days[r[0]]||0)+r[5]);
@@ -382,6 +400,7 @@ function renderAch(){
  document.getElementById('achDonut').innerHTML=total?'<div class="donutwrap"><div class="donut"><svg viewBox="0 0 140 140">'+circles+'<circle cx="70" cy="70" r="38" fill="#fff"/></svg></div><div class="legend">'+byGroup.map(([g,n])=>'<div><span><i style="background:'+(ACH_COLORS[g]||'#888')+'"></i>'+esc(g)+'</span><b>'+achPct(n/total*100)+'</b></div>').join('')+'</div></div>':'<p class="note">Tidak ada data untuk filter ini.</p>';
  const topStore=achAgg(rows,3,ACHD.stores),topAccount=achAgg(rows,4,ACHD.accounts);
  document.getElementById('achTopStore').innerHTML=achBars(topStore.slice(0,10),'alt')+(topStore.length>10?'<p class="note">Menampilkan 10 dari '+topStore.length+' toko pada filter aktif.</p>':'');
+ renderAchMap(rows,total);
  document.getElementById('achTopAccount').innerHTML=achBars(topAccount.slice(0,10),'olive')+(topAccount.length>10?'<p class="note">Menampilkan 10 dari '+topAccount.length+' account pada filter aktif.</p>':'');
  document.getElementById('achBySpg').innerHTML=achBars(achAgg(rows,1,ACHD.reps),'');
  const monthly=[...achSel.months].sort().map(mi=>[achMonthName(ACHD.months[mi]),rows.filter(r=>achMonthIdx(r[0])==mi).reduce((s,r)=>s+r[5],0)]);monthly.forEach((x,i)=>{x[2]=i&&monthly[i-1][1]?(x[1]/monthly[i-1][1]-1)*100:null});
