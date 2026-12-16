@@ -188,7 +188,6 @@ img,svg{max-width:100%}
    <button data-page="ach" class="active" onclick="show('ach')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Pencapaian</button>
    <button data-page="freedisplay" onclick="show('freedisplay')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M2 21h20M9 21v-6h6v6M12 3v5"/></svg>Free Display</button>
    <button data-page="pjp" onclick="show('pjp')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>PJP Karyawan</button>
-   <button data-page="inputpjp" onclick="show('inputpjp')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Input PJP</button>
   </nav>
   <div class="side-foot"><button onclick="logout()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg>Keluar</button></div>
   </div>
@@ -246,22 +245,6 @@ img,svg{max-width:100%}
      <p id="saved" class="note">Tampilan read-only mengikuti Representative Name yang dicentang.</p>
     </div>
    </section>
-   <section id="inputpjp" class="hidden">
-    <div class="pagehead"><p class="crumb">Input PJP</p><h2>Input PJP Karyawan</h2></div>
-    <div class="card">
-     <div class="formgrid">
-      <div><label>Representative Name</label><select class="field" id="inpRep" onchange="renderInputPjp()"></select></div>
-      <div><label>Month</label><input class="field" type="month" id="inpMonth" onchange="renderInputPjp()"></div>
-     </div>
-     <p class="note" style="margin-top:12px"><b>Coveran Store:</b></p>
-     <div id="inpCover"></div>
-     <div id="inpCal"></div>
-     <div class="savebar">
-      <button class="primary" id="inpSave" onclick="saveInputPjp()">Save PJP</button>
-      <p id="inpStatus" class="note" style="margin:10px 0 0">Isi SHIFT &amp; STORE tiap tanggal, lalu tekan Save PJP.</p>
-     </div>
-    </div>
-   </section>
    <footer class="createdby">Created by Rizki Ramadhany</footer>
   </main>
  </div>
@@ -284,13 +267,13 @@ function enter(){if(auth)user=auth.name;document.body.classList.add('logged-in')
  const adm=isAdmin();
  document.querySelectorAll('#menu button').forEach(b=>{if(b.dataset.page=='ach'||b.dataset.page=='freedisplay')b.style.display=adm?'':'none'});
  const mine=myRep();if(mine)selectedReps=new Set([mine]);
- render();renderInputPjp();
- refreshCoverage().then(()=>{render();renderInputPjp()});
+ render();
+ refreshCoverage().then(()=>{render()});
  loadServerPjp(month.value).then(ok=>{if(ok)render()});
- if(!adm)show('inputpjp');}
+ if(!adm)show('pjp');}
 
 function logout(){sessionStorage.removeItem('user');sessionStorage.removeItem('rr-auth');location.reload()}
-function show(id){['ach','freedisplay','pjp','inputpjp'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!=id));document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('active',b.dataset.page==id));window.scrollTo(0,0);if(id=='pjp')setTimeout(()=>{if(pjpMap)pjpMap.invalidateSize();else render()},50);if(id=='ach')setTimeout(()=>{renderAch();if(achMap)achMap.invalidateSize()},50);if(id=='inputpjp')renderInputPjp();if(id=='pjp')loadServerPjp(month.value).then(ok=>{if(ok)render()})}
+function show(id){['ach','freedisplay','pjp'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!=id));document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('active',b.dataset.page==id));window.scrollTo(0,0);if(id=='pjp')setTimeout(()=>{if(pjpMap)pjpMap.invalidateSize();else render()},50);if(id=='ach')setTimeout(()=>{renderAch();if(achMap)achMap.invalidateSize()},50);if(id=='pjp')loadServerPjp(month.value).then(ok=>{if(ok)render()})}
 let selectedReps=new Set([Object.keys(coverage)[0]]),repChecksBuilt=false;
 function pjpKey(name){return 'pjp-'+name+'-'+month.value}
 function buildRepChecks(){
@@ -355,10 +338,10 @@ function downloadBlob(content,type,name){let a=document.createElement('a');a.hre
 async function downloadCSV(){await loadServerPjp(month.value,true);render();if(!hasSaved()){saved.textContent='Centang minimal satu Representative Name dulu sebelum unduh.';return}let head=['Representative Name','Month','Tanggal','Hari','SHIFT','STORE'],lines=[head,...savedRows()].map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');downloadBlob('\ufeff'+lines,'text/csv;charset=utf-8',fileName('csv'));saved.textContent='CSV terunduh: '+savedRows().length+' baris sesuai filter checkbox/Month/Tanggal.'}
 async function downloadExcel(){await loadServerPjp(month.value,true);render();if(!hasSaved()){saved.textContent='Centang minimal satu Representative Name dulu sebelum unduh.';return}let head=['Representative Name','Month','Tanggal','Hari','SHIFT','STORE'],html='<html><head><meta charset="utf-8"></head><body><table border="1"><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr>'+savedRows().map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</table></body></html>';downloadBlob(html,'application/vnd.ms-excel;charset=utf-8',fileName('xls'));saved.textContent='Excel terunduh: '+savedRows().length+' baris sesuai filter checkbox/Month/Tanggal.'}
 
-/* ===== Input PJP online (Supabase tabel terpisah pjp_*) =====
-   Login memakai ID User + PIN masing-masing dari tabel users lama
-   (RPC login_user, read-only). Save ke pjp_entries via RPC pjp_save;
-   PJP Karyawan & Excel membaca pjp_list. Tabel lama tidak diubah. */
+/* ===== Data PJP dari aplikasi (Supabase tabel terpisah pjp_*) =====
+   Website hanya menerima/menampilkan data: PJP Karyawan & Excel
+   membaca pjp_list. Pengisian PJP dilakukan di aplikasi Dashboard SPG,
+   bukan di website ini. Tabel lama tidak diubah. */
 const SB_URL='https://kotkyryivelxeeamnmff.supabase.co';
 const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtvdGt5cnlpdmVseGVlYW1ubWZmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MzEyNjUsImV4cCI6MjExMjQwNzI2NX0.bziEimDTRLF5jBG47cLHTiMLPOtTPxknSosCVWz9kPI';
 let auth=null;try{auth=JSON.parse(sessionStorage.getItem('rr-auth')||'null')}catch(e){}
@@ -401,83 +384,6 @@ async function refreshCoverage(){
    selectedReps=new Set([...selectedReps].filter(n=>coverage[n]));if(!selectedReps.size)selectedReps=new Set([Object.keys(coverage)[0]]);}
  }catch(e){}
 }
-const WORK_SHIFTS=['Pagi','Middle','Siang'];
-function inputRep(){const s=document.getElementById('inpRep');return s?s.value:''}
-function renderInputPjp(){
- const repSel=document.getElementById('inpRep'),mEl=document.getElementById('inpMonth');
- if(!repSel||!mEl)return;
- const reps=Object.keys(coverage);
- const mine=myRep();
- const cur=repSel.value;
- repSel.innerHTML=reps.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
- repSel.value=mine||(reps.includes(cur)?cur:reps[0]);
- repSel.disabled=!!mine;
- if(!mEl.value){const now=new Date();const nx=new Date(now.getFullYear(),now.getMonth()+1,1);mEl.value=nx.getFullYear()+'-'+String(nx.getMonth()+1).padStart(2,'0')}
- const rep=repSel.value,m=mEl.value;
- document.getElementById('inpCover').innerHTML=(coverage[rep]||[]).map(s=>'<span class="cover-chip">'+esc(s)+'</span>').join('')||'<span class="note">Coveran belum ada.</span>';
- const [y,mo]=m.split('-').map(Number),days=new Date(y,mo,0).getDate();
- let draft={};try{draft=JSON.parse(localStorage.getItem('pjp-draft-'+rep+'-'+m)||'{}')}catch(e){}
- const server=(serverPjp[m]&&serverPjp[m][rep])||null;
- const base=server||(m=='2026-12'?(PJP_DEC[rep]||{}):{});
- const data={...base,...draft};
- let cards='';
- for(let d=1;d<=days;d++){
-  const v=data[d]||{},date=new Date(y,mo-1,d),hol=holidayName(y,mo,d),red=date.getDay()==0||hol.startsWith('Libur Nasional');
-  const shiftOpts=['-',...shifts].map(s=>'<option value="'+s+'"'+(((v.shift||'-')==s)?' selected':'')+'>'+s+'</option>').join('');
-  const storeOpts=['-',...(coverage[rep]||[])].map(s=>'<option value="'+esc(s)+'"'+(((v.store||'-')==s)?' selected':'')+'>'+esc(s)+'</option>').join('');
-  cards+='<div class="day"><b class="'+(red?'red-date':'')+'"'+(hol?' title="'+esc(hol)+'"':'')+'>Tanggal '+d+'</b>'
-   +'<b class="'+(red?'red-date':'')+'" style="display:block"'+(hol?' title="'+esc(hol)+'"':'')+'>'+date.toLocaleDateString('id-ID',{weekday:'long'})+'</b>'
-   +(hol?'<span class="note">'+esc(hol.replace('Libur Nasional — ','').replace('Cuti Bersama — ','Cuti Bersama: '))+'</span>':'')
-   +'<label>SHIFT</label><select data-day="'+d+'" data-kind="shift" onchange="inpChange(this)">'+shiftOpts+'</select>'
-   +'<label>STORE</label><select data-day="'+d+'" data-kind="store" onchange="inpChange(this)"'+(WORK_SHIFTS.includes(v.shift)?'':' disabled')+'>'+storeOpts+'</select></div>';
- }
- document.getElementById('inpCal').innerHTML='<div class="cal">'+cards+'</div>';
- const st=document.getElementById('inpStatus');
- if(st&&!st.dataset.keep)st.textContent=server?'Data bulan ini termuat dari server. Ubah lalu tekan Save PJP.':'Isi SHIFT & STORE tiap tanggal, lalu tekan Save PJP. STORE hanya dari coveranmu.';
- if(st)delete st.dataset.keep;
- loadServerPjp(m).then(ok=>{if(ok&&document.getElementById('inputpjp')&&!document.getElementById('inputpjp').classList.contains('hidden')&&!Object.keys(draft).length)renderInputPjp()});
-}
-function inpDraft(){
- const rep=inputRep(),m=document.getElementById('inpMonth').value,data={};
- document.querySelectorAll('#inpCal select[data-kind="shift"]').forEach(sel=>{
-  const d=sel.dataset.day,storeSel=document.querySelector('#inpCal select[data-kind="store"][data-day="'+d+'"]');
-  if(sel.value&&sel.value!='-')data[d]={shift:sel.value,store:WORK_SHIFTS.includes(sel.value)?(storeSel.value=='-'?'':storeSel.value):''};
- });
- try{localStorage.setItem('pjp-draft-'+rep+'-'+m,JSON.stringify(data))}catch(e){}
- return data;
-}
-function inpChange(sel){
- if(sel.dataset.kind=='shift'){
-  const storeSel=document.querySelector('#inpCal select[data-kind="store"][data-day="'+sel.dataset.day+'"]');
-  if(storeSel){storeSel.disabled=!WORK_SHIFTS.includes(sel.value);if(storeSel.disabled)storeSel.value='-'}
- }
- inpDraft();
- const st=document.getElementById('inpStatus');if(st)st.textContent='Draft tersimpan di HP/browser ini. Tekan Save PJP supaya masuk server & website PJP Karyawan.';
-}
-async function saveInputPjp(){
- const rep=inputRep(),m=document.getElementById('inpMonth').value,st=document.getElementById('inpStatus'),btn=document.getElementById('inpSave');
- const data=inpDraft();
- const entries=[];
- const [y,mo]=m.split('-').map(Number),days=new Date(y,mo,0).getDate();
- for(let d=1;d<=days;d++){const v=data[d];entries.push({day:d,shift:v?v.shift:'-',store:v?(v.store||''):''})}
- const bad=entries.find(e=>WORK_SHIFTS.includes(e.shift)&&!e.store);
- if(bad){st.textContent='Tanggal '+bad.day+': SHIFT '+bad.shift+' wajib pilih STORE dari coveran.';return}
- if(!auth||!auth.pinHash){st.textContent='Sesi login tidak ada. Keluar lalu masuk lagi pakai ID User + PIN.';return}
- btn.disabled=true;st.textContent='Menyimpan ke server…';
- try{
-  const n=await sbRpc('pjp_save',{p_id:auth.id,p_pin_hash:auth.pinHash,p_rep:rep,p_month:m,p_entries:entries});
-  try{localStorage.removeItem('pjp-draft-'+rep+'-'+m)}catch(e){}
-  await loadServerPjp(m,true);
-  if(month.value==m)render();
-  st.dataset.keep='1';
-  st.textContent='Tersimpan ke server: '+n+' jadwal '+rep+' bulan '+m+'. Sudah langsung tampil di menu PJP Karyawan dan siap Download Excel.';
- }catch(e){
-  st.textContent=(e.code=='PGRST202'||e.status==404)
-   ?'Tabel PJP di server belum diaktifkan. Draft aman tersimpan di browser ini — hubungi Rizki untuk mengaktifkan, lalu tekan Save PJP lagi.'
-   :'Gagal simpan ke server ('+e.message+'). Draft aman tersimpan di browser ini, coba Save PJP lagi.';
- }finally{btn.disabled=false}
-}
-
 /* Free Display: ter-compile dari FD_DATA dashboard SPG Area West.
    [SPG, store, target, aktual] jumlah display per bulan. */
 const FD_DATA={"2026-09":{"P":[],"K":[]},"2026-10": {"P": [["Dian Agustin", "AEON Mall BSD City", 2, 4], ["Dian Agustin", "Hari Hari Bintaro", 2, 4], ["Dian Agustin", "Lotte Grosir Ciputat", 2, 4], ["Dwi Rini", "Lotte Grosir Meruya", 2, 3], ["Dwi Rini", "Super Indo Ciledug", 2, 5], ["Dwi Rini", "The Foodhall Bintaro Xchange", 2, 4], ["Elita Triana Sari", "Grandlucky - Radio Dalam", 2, 1], ["Elita Triana Sari", "Primo Supermarket Cilandak Town Square", 2, 4], ["Nandina Oktaviani", "Farmers Market Green Sedayu Mall", 2, 3], ["Nandina Oktaviani", "Hari Hari Ciledug", 2, 3], ["Nandina Oktaviani", "The Foodhall Lippo Mall Puri", 2, 2], ["Ririn Yulianti", "Hari Hari Fatmawati", 2, 2], ["Ririn Yulianti", "Hypermart Lippo Mall Kemang", 2, 4], ["Ririn Yulianti", "Lotte Kuningan City", 2, 3], ["Risa Amelia", "Lotte Mart Gandaria City", 2, 4], ["Risa Amelia", "Super Indo Puri Depok Mas", 2, 5], ["Risa Amelia", "Tip Top Depok", 2, 4], ["Risna Yanti", "Yogya Mekarwangi", 2, 2], ["Risna Yanti", "Yogya Sumbersari Junction", 2, 6], ["Risna Yanti", "Yogya Sunda", 2, 3], ["Yuliana Rahman", "Super Indo Mampang", 2, 1], ["Yuliana Rahman", "The Foodhall Plaza Senayan", 2, 4], ["Jeni Dira Yana", "Brastagi Supermarket Tiara", 2, 1], ["Jeni Dira Yana", "Brastagi Supermarket Gatsu", 2, 0], ["Jeni Dira Yana", "Brastagi Supermarket Cemara", 2, 0]], "K": [["Dian Agustin", "AEON Mall BSD City", 2, 2], ["Dian Agustin", "Hari Hari Bintaro", 2, 3], ["Dian Agustin", "Lotte Grosir Ciputat", 2, 4], ["Dwi Rini", "Lotte Grosir Meruya", 2, 2], ["Dwi Rini", "Super Indo Ciledug", 2, 8], ["Dwi Rini", "The Foodhall Bintaro Xchange", 2, 4], ["Elita Triana Sari", "Grandlucky - Radio Dalam", 2, 3], ["Elita Triana Sari", "Primo Supermarket Cilandak Town Square", 2, 3], ["Nandina Oktaviani", "Farmers Market Green Sedayu Mall", 2, 3], ["Nandina Oktaviani", "Hari Hari Ciledug", 2, 2], ["Nandina Oktaviani", "The Foodhall Lippo Mall Puri", 2, 2], ["Ririn Yulianti", "Hari Hari Fatmawati", 2, 2], ["Ririn Yulianti", "Hypermart Lippo Mall Kemang", 2, 3], ["Ririn Yulianti", "Lotte Kuningan City", 2, 4], ["Risa Amelia", "Lotte Mart Gandaria City", 2, 4], ["Risa Amelia", "Super Indo Puri Depok Mas", 2, 2], ["Risa Amelia", "Tip Top Depok", 2, 2], ["Risna Yanti", "Yogya Mekarwangi", 2, 2], ["Risna Yanti", "Yogya Sumbersari Junction", 2, 3], ["Risna Yanti", "Yogya Sunda", 2, 4], ["Yuliana Rahman", "The Foodhall Plaza Senayan", 2, 2], ["Yuliana Rahman", "Super Indo Mampang", 2, 2], ["Jeni Dira Yana", "Brastagi Supermarket Tiara", 2, 0], ["Jeni Dira Yana", "Brastagi Supermarket Gatsu", 2, 0], ["Jeni Dira Yana", "Brastagi Supermarket Cemara", 2, 0]]}, "2026-11": {"P": [["Dian Agustin", "AEON Mall BSD City", 2, 4], ["Dian Agustin", "Hari Hari Bintaro", 2, 3], ["Dian Agustin", "Lotte Grosir Ciputat", 2, 3], ["Dwi Rini", "Lotte Grosir Meruya", 2, 2], ["Dwi Rini", "Super Indo Ciledug", 2, 5], ["Dwi Rini", "The Foodhall Bintaro Xchange", 2, 2], ["Elita Triana Sari", "Grandlucky - Radio Dalam", 2, 3], ["Elita Triana Sari", "Primo Supermarket Cilandak Town Square", 2, 2], ["Elita Triana Sari", "Ranch Market PIM 5", 2, 0], ["Jeni Dira Yana", "Brastagi Supermarket Cemara", 2, 4], ["Jeni Dira Yana", "Brastagi Supermarket Gatsu", 2, 1], ["Jeni Dira Yana", "Brastagi Supermarket Tiara", 2, 2], ["Nandina Oktaviani", "Farmers Market Green Sedayu Mall", 2, 3], ["Nandina Oktaviani", "Hari Hari Ciledug", 2, 3], ["Nandina Oktaviani", "The Foodhall Lippo Mall Puri", 2, 1], ["Ririn Yulianti", "Hari Hari Fatmawati", 2, 3], ["Ririn Yulianti", "Hypermart Lippo Mall Kemang", 2, 1], ["Ririn Yulianti", "Lotte Kuningan City", 2, 6], ["Risa Amelia", "Lotte Mart Gandaria City", 2, 3], ["Risa Amelia", "Tip Top Ciputat", 2, 1], ["Risa Amelia", "Tip Top Depok", 2, 4], ["Risna Yanti", "Yogya Mekarwangi", 2, 2], ["Risna Yanti", "Yogya Sumbersari Junction", 2, 3], ["Risna Yanti", "Yogya Sunda", 2, 2], ["Yuliana Rahman", "Super Indo Mampang", 2, 2], ["Yuliana Rahman", "The Foodhall Plaza Senayan", 2, 3], ["Yuliana Rahman", "Ranch Market Plaza Senayan", 2, 2]], "K": [["Dian Agustin", "AEON Mall BSD City", 2, 2], ["Dian Agustin", "Hari Hari Bintaro", 2, 2], ["Dian Agustin", "Lotte Grosir Ciputat", 2, 2], ["Dwi Rini", "Lotte Grosir Meruya", 2, 2], ["Dwi Rini", "Super Indo Ciledug", 2, 3], ["Dwi Rini", "The Foodhall Bintaro Xchange", 2, 4], ["Elita Triana Sari", "Grandlucky - Radio Dalam", 2, 2], ["Elita Triana Sari", "Primo Supermarket Cilandak Town Square", 2, 2], ["Elita Triana Sari", "Ranch Market PIM 5", 2, 0], ["Jeni Dira Yana", "Brastagi Supermarket Gatsu", 2, 2], ["Jeni Dira Yana", "Brastagi Supermarket Tiara", 2, 5], ["Jeni Dira Yana", "Brastagi Supermarket Cemara", 2, 0], ["Nandina Oktaviani", "Farmers Market Green Sedayu Mall", 2, 1], ["Nandina Oktaviani", "Hari Hari Ciledug", 2, 2], ["Nandina Oktaviani", "The Foodhall Lippo Mall Puri", 2, 3], ["Ririn Yulianti", "Hari Hari Fatmawati", 2, 2], ["Ririn Yulianti", "Hypermart Lippo Mall Kemang", 2, 3], ["Ririn Yulianti", "Lotte Kuningan City", 2, 4], ["Risa Amelia", "Lotte Mart Gandaria City", 2, 4], ["Risa Amelia", "Tip Top Depok", 2, 2], ["Risa Amelia", "Tip Top Ciputat", 2, 0], ["Risna Yanti", "Yogya Mekarwangi", 2, 2], ["Risna Yanti", "Yogya Sumbersari Junction", 2, 2], ["Risna Yanti", "Yogya Sunda", 2, 2], ["Yuliana Rahman", "The Foodhall Plaza Senayan", 2, 3], ["Yuliana Rahman", "Ranch Market Plaza Senayan", 2, 0], ["Yuliana Rahman", "Super Indo Mampang", 2, 2]]}, "2026-12": {"P": [["Dian Agustin", "AEON Mall BSD City", 2, 3], ["Dian Agustin", "Hari Hari Bintaro", 2, 4], ["Dian Agustin", "Lotte Grosir Ciputat", 2, 0], ["Dwi Rini", "Lotte Grosir Meruya", 2, 3], ["Dwi Rini", "Super Indo Ciledug", 2, 3], ["Dwi Rini", "The Foodhall Bintaro Xchange", 2, 2], ["Elita Triana Sari", "Grandlucky - Radio Dalam", 2, 0], ["Elita Triana Sari", "Primo Supermarket Cilandak Town Square", 2, 2], ["Elita Triana Sari", "Ranch Market PIM 5", 2, 2], ["Jeni Dira Yana", "Brastagi Supermarket Cemara", 2, 0], ["Jeni Dira Yana", "Brastagi Supermarket Gatsu", 2, 0], ["Jeni Dira Yana", "Brastagi Supermarket Tiara", 2, 0], ["Nandina Oktaviani", "Farmers Market Green Sedayu Mall", 2, 3], ["Nandina Oktaviani", "Hari Hari Ciledug", 2, 3], ["Nandina Oktaviani", "The Foodhall Lippo Mall Puri", 2, 2], ["Ririn Yulianti", "Hari Hari Fatmawati", 2, 4], ["Ririn Yulianti", "Hypermart Lippo Mall Kemang", 2, 3], ["Ririn Yulianti", "Lotte Kuningan City", 2, 4], ["Risa Amelia", "Lotte Mart Gandaria City", 2, 3], ["Risa Amelia", "Tip Top Ciputat", 2, 0], ["Risa Amelia", "Tip Top Depok", 2, 3], ["Risna Yanti", "Yogya Mekarwangi", 2, 3], ["Risna Yanti", "Yogya Sumbersari Junction", 2, 5], ["Risna Yanti", "Yogya Sunda", 2, 4], ["Yuliana Rahman", "Super Indo Mampang", 2, 1], ["Yuliana Rahman", "The Foodhall Plaza Senayan", 2, 2], ["Yuliana Rahman", "Ranch Market Plaza Senayan", 2, 2]], "K": [["Dian Agustin", "AEON Mall BSD City", 2, 2], ["Dian Agustin", "Hari Hari Bintaro", 2, 3], ["Dian Agustin", "Lotte Grosir Ciputat", 2, 0], ["Dwi Rini", "Lotte Grosir Meruya", 2, 2], ["Dwi Rini", "Super Indo Ciledug", 2, 2], ["Dwi Rini", "The Foodhall Bintaro Xchange", 2, 6], ["Elita Triana Sari", "Grandlucky - Radio Dalam", 2, 2], ["Elita Triana Sari", "Primo Supermarket Cilandak Town Square", 2, 2], ["Elita Triana Sari", "Ranch Market PIM 5", 2, 2], ["Jeni Dira Yana", "Brastagi Supermarket Gatsu", 2, 0], ["Jeni Dira Yana", "Brastagi Supermarket Tiara", 2, 0], ["Jeni Dira Yana", "Brastagi Supermarket Cemara", 2, 0], ["Nandina Oktaviani", "Farmers Market Green Sedayu Mall", 2, 3], ["Nandina Oktaviani", "Hari Hari Ciledug", 2, 3], ["Nandina Oktaviani", "The Foodhall Lippo Mall Puri", 2, 2], ["Ririn Yulianti", "Hari Hari Fatmawati", 2, 3], ["Ririn Yulianti", "Hypermart Lippo Mall Kemang", 2, 3], ["Ririn Yulianti", "Lotte Kuningan City", 2, 2], ["Risa Amelia", "Lotte Mart Gandaria City", 2, 3], ["Risa Amelia", "Tip Top Ciputat", 2, 0], ["Risa Amelia", "Tip Top Depok", 2, 2], ["Risna Yanti", "Yogya Mekarwangi", 2, 2], ["Risna Yanti", "Yogya Sumbersari Junction", 2, 3], ["Risna Yanti", "Yogya Sunda", 2, 3], ["Yuliana Rahman", "Super Indo Mampang", 2, 2], ["Yuliana Rahman", "The Foodhall Plaza Senayan", 2, 3], ["Yuliana Rahman", "Ranch Market Plaza Senayan", 2, 2]]}};
