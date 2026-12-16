@@ -254,7 +254,7 @@ img,svg{max-width:100%}
     <div class="pagehead"><p class="crumb">PJP Karyawan</p><h2>Jadwal PJP Karyawan</h2></div>
     <div class="card">
      <div class="formgrid">
-      <div><label>Representative Name</label><details class="ach-ms" id="repDetails"><summary id="repSummary">Pilih Representative</summary><div class="ach-panel" id="repPanel"></div></details></div>
+      <div><label>Representative Name</label><details class="ach-ms" id="repDetails"><summary id="repSummary">-</summary><div class="ach-panel" id="repPanel"></div></details></div>
       <div><label>Month</label><input class="field" type="month" id="month"></div>
       <div><label>Tanggal</label><input class="field" type="date" id="pjpDate"><button type="button" class="ghost" style="margin-top:8px;padding:8px 14px" onclick="clearPjpDate()">Semua Tanggal</button></div>
      </div>
@@ -303,7 +303,7 @@ async function login(){let u=uid.value.trim();err.textContent='Memeriksa…';let
 function enter(){if(auth)user=auth.name;document.body.classList.add('logged-in');uname.textContent=user;paintAvatar();month.value='2026-12';pjpDate.value='';
  const adm=isAdmin();
  document.querySelectorAll('#menu button').forEach(b=>{if(b.dataset.page=='ach'||b.dataset.page=='freedisplay')b.style.display=adm?'':'none'});
- const mine=myRep();if(mine)selectedReps=new Set([mine]);
+ selectedReps=new Set();repChecksBuilt=false;
  render();
  refreshCoverage().then(()=>{render()});
  loadServerPjp(month.value).then(ok=>{if(ok)render()});
@@ -367,14 +367,14 @@ document.getElementById('photoInput').addEventListener('change',function(){
  img.src=url;
 });
 function show(id){['ach','freedisplay','pjp'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!=id));document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('active',b.dataset.page==id));window.scrollTo(0,0);if(id=='pjp')setTimeout(()=>{if(pjpMap)pjpMap.invalidateSize();else render()},50);if(id=='ach')setTimeout(()=>{renderAch();if(achMap)achMap.invalidateSize()},50);if(id=='pjp')loadServerPjp(month.value).then(ok=>{if(ok)render()})}
-let selectedReps=new Set([Object.keys(coverage)[0]]),repChecksBuilt=false;
+let selectedReps=new Set(),repChecksBuilt=false;
 function pjpKey(name){return 'pjp-'+name+'-'+month.value}
 function buildRepChecks(){
  if(repChecksBuilt)return;repChecksBuilt=true;
  document.getElementById('repPanel').innerHTML='<div class="acts"><button type="button" onclick="setRepChecks(true)">Pilih semua</button><button type="button" onclick="setRepChecks(false)">Hapus semua</button></div>'+Object.keys(coverage).map(n=>'<label class="ach-opt"><input type="checkbox" value="'+esc(n)+'" '+(selectedReps.has(n)?'checked':'')+' onchange="toggleRepCheck(this.value,this.checked)"><span>'+esc(n)+'</span></label>').join('');
  document.addEventListener('click',e=>{const d=document.getElementById('repDetails');if(d&&d.open&&!d.contains(e.target))d.removeAttribute('open')});
 }
-function updateRepSummary(){const names=Object.keys(coverage).filter(n=>selectedReps.has(n));document.getElementById('repSummary').textContent=!names.length?'Tidak ada dipilih':names.length==Object.keys(coverage).length?'Semua Representative':names.length==1?names[0]:names.length+' Representative dipilih'}
+function updateRepSummary(){const names=Object.keys(coverage).filter(n=>selectedReps.has(n));document.getElementById('repSummary').textContent=!names.length?'-':names.length==Object.keys(coverage).length?'Semua Representative':names.length==1?names[0]:names.length+' Representative dipilih'}
 function toggleRepCheck(name,on){on?selectedReps.add(name):selectedReps.delete(name);updateRepSummary();render()}
 function setRepChecks(all){selectedReps=new Set(all?Object.keys(coverage):[]);document.querySelectorAll('#repPanel input').forEach(x=>x.checked=all);updateRepSummary();render()}
 function pjpData(name){const base=month.value=='2026-12'?(PJP_DEC[name]||{}):{};const srv=(serverPjp[month.value]&&serverPjp[month.value][name])||null;return srv?{...base,...srv}:base}
@@ -474,7 +474,7 @@ async function refreshCoverage(){
   if(!rows||!rows.length)return;
   const cov={};rows.forEach(r=>{if(!cov[r.representative_name])cov[r.representative_name]=[];cov[r.representative_name].push(r.store_name)});
   if(isAdmin()){Object.keys(coverage).forEach(k=>delete coverage[k]);Object.assign(coverage,cov);repChecksBuilt=false;
-   selectedReps=new Set([...selectedReps].filter(n=>coverage[n]));if(!selectedReps.size)selectedReps=new Set([Object.keys(coverage)[0]]);}
+   selectedReps=new Set([...selectedReps].filter(n=>coverage[n]));}
  }catch(e){}
 }
 /* Free Display: ter-compile dari FD_DATA dashboard SPG Area West.
