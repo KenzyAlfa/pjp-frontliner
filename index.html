@@ -140,16 +140,17 @@ body.logged-in .loginwrap{display:none}
 /* PJP read-only */
 .pjp-rep-section{margin-top:22px}.pjp-rep-section>h3{margin:0 0 10px}.readonly-value{background:#f4f7f5;border:1px solid var(--line);border-radius:9px;padding:10px;min-height:42px;font-size:14px;overflow-wrap:anywhere}
 
+.createdby{text-align:center;color:var(--muted);font-size:13px;font-weight:700;padding:16px 10px 22px}
 /* geomaps PJP */
 .pjp-map-card{margin-top:18px}.pjp-map{height:460px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#e8f2ee;z-index:0}.pjp-map-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:12px}.pjp-map-item{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfdfc}.pjp-map-item b{display:block}.pjp-map-item a{color:var(--green);font-weight:700;text-decoration:none}.leaflet-container{font:inherit}
 @media(max-width:640px){.pjp-map{height:360px}}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <div class="loginwrap" id="loginwrap">
  <section id="login" class="loginbox"><img class="logoimg" alt="Logo"><h2>Login</h2>
- <p class="note" style="text-align:center">Demo aman — ID: <b>admin</b> / PIN: <b>123456</b> atau ID: <b>spg01</b> / PIN: <b>123456</b>. Ganti sebelum data asli dipakai.</p>
  <label>ID User</label><input class="field" id="uid" autocomplete="username">
  <label>PIN</label><input class="field" id="pin" type="password" inputmode="numeric" onkeydown="if(event.key=='Enter')login()">
  <button class="btn" onclick="login()">Masuk</button><p id="err"></p><div class="company">Mars Snacking</div><div class="brandbadges"></div></section>
+ <p class="createdby">Created by Rizki Ramadhany</p>
 </div>
 <div class="shell" id="app">
  <aside class="sidebar">
@@ -165,7 +166,7 @@ body.logged-in .loginwrap{display:none}
  </aside>
  <div class="maincol">
   <div class="topbar">
-   <div class="userchip"><span class="uname" id="uname">admin</span><span class="avatar" id="uavatar">A</span></div>
+   <div class="userchip"><span class="uname" id="uname">Rizki</span><span class="avatar" id="uavatar">R</span></div>
   </div>
   <main class="content">
 <section id="ach">
@@ -216,6 +217,7 @@ body.logged-in .loginwrap{display:none}
      <p id="saved" class="note">Tampilan read-only mengikuti Representative Name yang dicentang.</p>
     </div>
    </section>
+   <footer class="createdby">Created by Rizki Ramadhany</footer>
   </main>
  </div>
 </div>
@@ -226,7 +228,8 @@ const holidays={'2026-01-01':'Libur Nasional — Tahun Baru 2026 Masehi','2026-0
 function holidayName(y,m,d){return holidays[y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')]||''}
 document.querySelectorAll('.logoimg').forEach(i=>i.src=document.querySelector('link[rel=icon]').href);
 let user=sessionStorage.getItem('user');
-function login(){let u=uid.value.trim().toLowerCase();if((u=='admin'||u=='spg01')&&pin.value=='123456'){user=u;sessionStorage.setItem('user',u);enter()}else err.textContent='ID User atau PIN salah.'}
+async function sha256Hex(t){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function login(){let u=uid.value.trim().toLowerCase();err.textContent='Memeriksa…';let h='';try{h=await sha256Hex(pin.value)}catch(e){}if(u=='rizki'&&h=='7749337afa5781eb4500f22221615ff19208b3ca6b3c043562b93ec069ae3784'){user='Rizki';sessionStorage.setItem('user',user);err.textContent='';enter()}else err.textContent='ID User atau PIN salah.'}
 function enter(){document.body.classList.add('logged-in');uname.textContent=user;uavatar.textContent=user.charAt(0).toUpperCase();month.value='2026-12';pjpDate.value='';render()}
 
 function logout(){sessionStorage.removeItem('user');location.reload()}
