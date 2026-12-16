@@ -190,6 +190,9 @@ img,svg{max-width:100%}
 @media(max-width:900px){.sidebar{width:196px;flex-basis:196px;padding:16px 10px}.content{padding:18px}.topbar{padding:10px 18px}.ach-map{height:460px}}
 @media(max-width:820px){.sidebar{width:100%;flex:none}.dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ach-map{height:420px}.pjp-map{height:400px}}
 @media(max-width:560px){.ach-filters{grid-template-columns:minmax(0,1fr)}.dash-kpis,.stats{grid-template-columns:minmax(0,1fr)}.content{padding:14px 12px}.card{padding:16px}.cal{grid-template-columns:minmax(0,1fr)}.ach-map,.pjp-map{height:360px}.loginbox{padding:24px 18px}}
+/* Garis kursor teks disembunyikan di semua layar/kolom; hanya ID User & PIN login yang tetap terlihat. */
+html,body,body *:not(#uid):not(#pin){caret-color:transparent!important}
+#uid,#pin{caret-color:auto!important}
 </style><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <div class="loginwrap" id="loginwrap">
  <section id="login" class="loginbox"><img class="logoimg" alt="Logo"><h2>Login</h2>
@@ -316,6 +319,8 @@ function paintAvatar(){const photo=auth&&auth.photo_url;if(photo){uavatar.innerH
 function openPhoto(){pvName.textContent=user||'';photoMsg.textContent='';const photo=auth&&auth.photo_url;pvBig.innerHTML='';if(photo){const img=document.createElement('img');img.src=photo;img.alt='Foto profil '+user;pvBig.appendChild(img)}else pvBig.textContent=(user||'?').charAt(0).toUpperCase();photoRemove.style.display=photo?'':'none';photoview.hidden=false}
 function closePhoto(){photoview.hidden=true}
 document.addEventListener('keydown',e=>{if(e.key=='Escape')closePhoto()});
+/* Klik menu/area non-kolom melepas fokus kolom sebelumnya, jadi garis kursor tidak tertinggal. */
+document.addEventListener('pointerdown',e=>{const a=document.activeElement;if(!a||a.id=='uid'||a.id=='pin')return;if(!/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&!a.isContentEditable)return;if(e.target.closest('input,select,textarea,label,[contenteditable]'))return;a.blur()},true);
 async function savePhotoUrl(url){
  if(!auth||!auth.pinHash){const e=new Error('sesi-lama');e.stage='sesi';throw e}
  const ids=[auth.id];const a=String(auth.id||'');
