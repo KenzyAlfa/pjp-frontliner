@@ -78,8 +78,8 @@ th{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.04
 tbody tr:hover{background:#f4f9f6}
 .pill{display:inline-block;background:#e8f2ee;color:var(--green);border-radius:99px;padding:2px 11px;font-weight:700;font-size:13px}
 /* login */
-body:not(.logged-in){overflow:hidden}
-body:not(.logged-in) #app{display:none!important}
+/* Mode publik: aplikasi selalu tampil tanpa login; login hanya overlay admin. */
+body.show-login{overflow:hidden}
 .loginwrap{position:fixed;inset:0;z-index:100;width:100%;height:100vh;height:100dvh;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(150deg,#e7f2ec,#f4f7f5 60%)}
 .loginwrap{display:none!important}body.show-login .loginwrap{display:flex!important}.loginclose{width:100%;margin-top:10px;padding:11px;border:0;border-radius:10px;background:#eef4f1;color:#17352b;font-weight:700;cursor:pointer}
 .loginbox{width:100%;max-width:400px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:30px 28px;box-shadow:0 10px 34px #17352b1a}
