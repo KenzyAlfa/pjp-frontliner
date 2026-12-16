@@ -157,6 +157,7 @@ body.show-login{overflow:hidden}
 
 /* PJP read-only */
 .pjp-rep-section{margin-top:22px}.pjp-rep-section>h3{margin:0 0 10px}.readonly-value{background:#f4f7f5;border:1px solid var(--line);border-radius:9px;padding:10px;min-height:42px;font-size:14px;overflow-wrap:anywhere}
+.shift-red{color:var(--red)!important;font-weight:800}.pjp-summary{margin-top:26px}.pjp-summary>h3{margin:0 0 10px}.pjp-summary table{min-width:640px}.pjp-summary th,.pjp-summary td{text-align:center}.pjp-summary th:first-child,.pjp-summary td:first-child{text-align:left}.pjp-summary .sum-red{color:var(--red);font-weight:800}
 
 .createdby{text-align:center;color:var(--muted);font-size:13px;font-weight:700;padding:16px 10px 22px}.credit-logo{display:block;width:64px;height:64px;object-fit:cover;border-radius:50%;margin:8px auto 0;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .ach-map{height:520px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#e8f2ee;z-index:0}.ach-pin-label{background:#fff;border:1px solid #b9cec4;border-radius:8px;box-shadow:0 2px 8px #17352b26;color:#17352b;font-size:11px;font-weight:700;line-height:1.25;padding:3px 6px;text-align:center}.ach-pin-label:before{display:none}@media(max-width:640px){.ach-map{height:420px}}
@@ -438,12 +439,17 @@ function render(){
  periode.textContent=selDay?('Tanggal '+selDay+' '+new Date(y,m-1,selDay).toLocaleDateString('id-ID',{month:'long',year:'numeric'})+' ('+new Date(y,m-1,selDay).toLocaleDateString('id-ID',{weekday:'long'})+')'):('Bulan '+new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'}));
  const names=Object.keys(coverage).filter(n=>selectedReps.has(n));
  if(!names.length){cal.innerHTML='<p class="note">Centang minimal satu Representative Name untuk menampilkan PJP.</p>';renderPjpMap([],selDay);return}
+ const summaryRows=[];
  cal.innerHTML=names.map(name=>{
-  const data=pjpData(name);let cards='';
+  const data=pjpData(name);let cards='';const cnt={EO:0,OFF:0,CUTI:0,kerja:0,SKD:0};
   for(let d=selDay||1;d<=(selDay||days);d++){let v=data[d]||{},date=new Date(y,m-1,d),holiday=holidayName(y,m,d),red=date.getDay()==0||holiday.startsWith('Libur Nasional');
-   cards+='<div class="day"><b class="'+(red?'red-date':'')+'"'+(holiday?' title="'+esc(holiday)+'"':'')+'>Tanggal '+d+'</b><b class="'+(red?'red-date':'')+'" style="display:block"'+(holiday?' title="'+esc(holiday)+'"':'')+'>'+date.toLocaleDateString('id-ID',{weekday:'long'})+'</b><label>SHIFT</label><div class="readonly-value">'+esc(v.shift||'-')+'</div><label>STORE</label><div class="readonly-value">'+esc(v.store||'-')+'</div></div>'}
+   const sh=String(v.shift||'').trim(),shUp=sh.toUpperCase();
+   if(shUp=='EO')cnt.EO++;else if(shUp=='OFF')cnt.OFF++;else if(shUp=='CUTI')cnt.CUTI++;else if(shUp=='SKD')cnt.SKD++;else if(['PAGI','MIDDLE','SIANG','SO'].includes(shUp))cnt.kerja++;
+   const shiftRed=['EO','OFF','CUTI'].includes(shUp);
+   cards+='<div class="day"><b class="'+(red?'red-date':'')+'"'+(holiday?' title="'+esc(holiday)+'"':'')+'>Tanggal '+d+'</b><b class="'+(red?'red-date':'')+'" style="display:block"'+(holiday?' title="'+esc(holiday)+'"':'')+'>'+date.toLocaleDateString('id-ID',{weekday:'long'})+'</b><label>SHIFT</label><div class="readonly-value'+(shiftRed?' shift-red':'')+'">'+esc(v.shift||'-')+'</div><label>STORE</label><div class="readonly-value">'+esc(v.store||'-')+'</div></div>'}
+  summaryRows.push({name,...cnt});
   return '<section class="pjp-rep-section"><h3>'+esc(name)+'</h3><div class="cal">'+cards+'</div></section>';
- }).join('');
+ }).join('')+'<section class="pjp-summary"><h3>Ringkasan PJP</h3><div class="tablewrap"><table><thead><tr><th>Representative Name</th><th>EO</th><th>OFF</th><th>CUTI</th><th>Hari Kerja</th><th>SKD</th></tr></thead><tbody>'+summaryRows.map(r=>'<tr><td><b>'+esc(r.name)+'</b></td><td class="sum-red">'+r.EO+' kali</td><td class="sum-red">'+r.OFF+' kali</td><td class="sum-red">'+r.CUTI+' kali</td><td>'+r.kerja+' kali</td><td>'+r.SKD+' kali</td></tr>').join('')+'</tbody></table></div><p class="note">Total mengikuti filter Representative Name, Month, dan Tanggal yang aktif. Hari Kerja = Pagi + Middle + Siang + SO.</p></section>';
  renderPjpMap(names,selDay);
 }
 month.onchange=()=>{if(pjpDate.value&&pjpDate.value.slice(0,7)!=month.value)pjpDate.value='';render();loadServerPjp(month.value).then(ok=>{if(ok)render()})};
