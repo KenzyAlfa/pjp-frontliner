@@ -101,7 +101,7 @@ body.logged-in .loginwrap{display:none}
 /* free display */
 .fd-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 .fd-grid .card{margin:0}
-.fd-table{min-width:0}
+.fd-table{min-width:0;table-layout:fixed;width:100%}
 .fd-table td.num,.fd-table th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .fd-table th.num{letter-spacing:0}
 .fd-table td.spgname{font-weight:700;background:#fbfdfc;vertical-align:top}
@@ -444,7 +444,7 @@ const FD_DATA={"2026-09":{"P":[],"K":[]},"2026-10": {"P": [["Dian Agustin", "AEO
 function fdPct(a,t){return t?Math.round(a/t*1000)/10:0}
 function fdTable(rows){
  let bySpg={};rows.forEach(r=>{(bySpg[r[0]]=bySpg[r[0]]||[]).push(r)});
- let html='<thead><tr><th>SPG</th><th>Store</th><th class="num">Target</th><th class="num">Aktual</th><th class="num">Ach.</th><th style="min-width:80px"></th></tr></thead><tbody>';
+ let html='<colgroup><col style="width:18%"><col style="width:32%"><col style="width:11%"><col style="width:11%"><col style="width:12%"><col style="width:16%"></colgroup><thead><tr><th>SPG</th><th>Store</th><th class="num">Target</th><th class="num">Aktual</th><th class="num">Ach.</th><th></th></tr></thead><tbody>';
  let T=0,A=0;
  Object.keys(bySpg).forEach(spg=>{
   let st=0,sa=0;
