@@ -52,7 +52,7 @@ label{display:block;margin:12px 0 5px;font-weight:600;font-size:14px}
 .btn:hover{background:var(--green2)}
 .ghost{background:#e8f2ee;color:var(--green);border:0;border-radius:10px;padding:12px 20px;font-weight:700;font-size:15px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 18px;max-width:760px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 18px;max-width:1080px}
 /* calendar */
 .cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:12px;margin-top:14px}
 .day{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;overflow:hidden;background:#fbfdfc}
@@ -206,6 +206,7 @@ body.logged-in .loginwrap{display:none}
      <div class="formgrid">
       <div><label>Representative Name</label><details class="ach-ms" id="repDetails"><summary id="repSummary">Pilih Representative</summary><div class="ach-panel" id="repPanel"></div></details></div>
       <div><label>Month</label><input class="field" type="month" id="month"></div>
+      <div><label>Tanggal</label><input class="field" type="date" id="pjpDate"><button type="button" class="ghost" style="margin-top:8px;padding:8px 14px" onclick="clearPjpDate()">Semua Tanggal</button></div>
      </div>
      <h3 id="periode" style="margin-top:18px"></h3>
      <div class="pjp-map-card"><h3>Maps / Geomaps Store PJP</h3><div id="pjpMap" class="pjp-map" aria-label="Peta store PJP"></div><p class="note" id="pjpMapNote"></p><div id="pjpMapList" class="pjp-map-list"></div></div><div id="cal"></div>
@@ -226,7 +227,7 @@ function holidayName(y,m,d){return holidays[y+'-'+String(m).padStart(2,'0')+'-'+
 document.querySelectorAll('.logoimg').forEach(i=>i.src=document.querySelector('link[rel=icon]').href);
 let user=sessionStorage.getItem('user');
 function login(){let u=uid.value.trim().toLowerCase();if((u=='admin'||u=='spg01')&&pin.value=='123456'){user=u;sessionStorage.setItem('user',u);enter()}else err.textContent='ID User atau PIN salah.'}
-function enter(){document.body.classList.add('logged-in');uname.textContent=user;uavatar.textContent=user.charAt(0).toUpperCase();month.value='2026-12';render()}
+function enter(){document.body.classList.add('logged-in');uname.textContent=user;uavatar.textContent=user.charAt(0).toUpperCase();month.value='2026-12';pjpDate.value='';render()}
 
 function logout(){sessionStorage.removeItem('user');location.reload()}
 function show(id){['ach','freedisplay','pjp'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!=id));document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('active',b.dataset.page==id));window.scrollTo(0,0);if(id=='pjp')setTimeout(()=>{if(pjpMap)pjpMap.invalidateSize();else render()},50)}
@@ -248,13 +249,13 @@ let pjpMap=null,pjpMapLayer=null;
 function geoKey(x){return String(x).toUpperCase().replace(/[^A-Z0-9]/g,'')}
 const STORE_GEO_BY_KEY={};Object.entries(STORE_GEO).forEach(([name,g])=>STORE_GEO_BY_KEY[geoKey(name)]={...g,name});
 STORE_GEO_BY_KEY[geoKey('LOTTE MART KUNINGAN CITY')]=STORE_GEO_BY_KEY[geoKey('Lotte Kuningan City')];
-function renderPjpMap(names){
+function renderPjpMap(names,day){
  const byStore={};
- names.forEach(name=>{const data=pjpData(name);Object.values(data).forEach(v=>{if(!v.store)return;const key=geoKey(v.store);if(!byStore[key])byStore[key]={store:v.store,reps:new Set(),visits:0};byStore[key].reps.add(name);byStore[key].visits++})});
+ names.forEach(name=>{const data=pjpData(name);(day?[data[day]||{}]:Object.values(data)).forEach(v=>{if(!v.store)return;const key=geoKey(v.store);if(!byStore[key])byStore[key]={store:v.store,reps:new Set(),visits:0};byStore[key].reps.add(name);byStore[key].visits++})});
  const items=Object.values(byStore).map(x=>({...x,geo:STORE_GEO_BY_KEY[geoKey(x.store)]})).sort((a,b)=>a.store.localeCompare(b.store));
  const list=document.getElementById('pjpMapList'),note=document.getElementById('pjpMapNote');
  if(!items.length){note.textContent='Tidak ada store pada PJP Representative yang dicentang.';list.innerHTML='';if(pjpMapLayer)pjpMapLayer.clearLayers();return}
- note.textContent=items.length+' store dari PJP '+names.length+' Representative terpilih pada '+periode.textContent+'. Klik pin atau nama store untuk alamat.';
+ note.textContent=items.length+' store dari PJP '+names.length+' Representative terpilih pada '+periode.textContent+(day?' (filter per tanggal)':'')+'. Klik pin atau nama store untuk alamat.';
  list.innerHTML=items.map((x,i)=>{const addr=x.geo?(x.geo.addr+', '+x.geo.city):'Alamat belum tersedia';const q=encodeURIComponent((x.geo?x.geo.name:x.store)+' '+addr);return '<div class="pjp-map-item"><b>'+(i+1)+'. '+esc(x.store)+'</b><span>'+esc(addr)+'</span><br><span class="note">'+esc([...x.reps].join(', '))+' • '+x.visits+' jadwal</span><br><a href="https://www.google.com/maps/search/?api=1&query='+q+'" target="_blank" rel="noopener">Buka di Google Maps</a></div>'}).join('');
  if(!window.L){note.textContent+=' Peta interaktif belum termuat, daftar alamat tetap bisa dibuka.';return}
  if(!pjpMap){pjpMap=L.map('pjpMap');L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(pjpMap);pjpMapLayer=L.layerGroup().addTo(pjpMap)}
@@ -267,22 +268,25 @@ function renderPjpMap(names){
 function render(){
  buildRepChecks();updateRepSummary();
  let [y,m]=month.value.split('-').map(Number),days=new Date(y,m,0).getDate();
- periode.textContent='Bulan '+new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+ const selDay=(pjpDate.value&&pjpDate.value.slice(0,7)==month.value)?Number(pjpDate.value.slice(8,10)):null;
+ periode.textContent=selDay?('Tanggal '+selDay+' '+new Date(y,m-1,selDay).toLocaleDateString('id-ID',{month:'long',year:'numeric'})+' ('+new Date(y,m-1,selDay).toLocaleDateString('id-ID',{weekday:'long'})+')'):('Bulan '+new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'}));
  const names=Object.keys(coverage).filter(n=>selectedReps.has(n));
- if(!names.length){cal.innerHTML='<p class="note">Centang minimal satu Representative Name untuk menampilkan PJP.</p>';renderPjpMap([]);return}
+ if(!names.length){cal.innerHTML='<p class="note">Centang minimal satu Representative Name untuk menampilkan PJP.</p>';renderPjpMap([],selDay);return}
  cal.innerHTML=names.map(name=>{
   const data=pjpData(name);let cards='';
-  for(let d=1;d<=days;d++){let v=data[d]||{},date=new Date(y,m-1,d),holiday=holidayName(y,m,d),red=date.getDay()==0||holiday.startsWith('Libur Nasional');
+  for(let d=selDay||1;d<=(selDay||days);d++){let v=data[d]||{},date=new Date(y,m-1,d),holiday=holidayName(y,m,d),red=date.getDay()==0||holiday.startsWith('Libur Nasional');
    cards+='<div class="day"><b class="'+(red?'red-date':'')+'"'+(holiday?' title="'+esc(holiday)+'"':'')+'>Tanggal '+d+'</b><b class="'+(red?'red-date':'')+'" style="display:block"'+(holiday?' title="'+esc(holiday)+'"':'')+'>'+date.toLocaleDateString('id-ID',{weekday:'long'})+'</b><label>SHIFT</label><div class="readonly-value">'+esc(v.shift||'-')+'</div><label>STORE</label><div class="readonly-value">'+esc(v.store||'-')+'</div></div>'}
   return '<section class="pjp-rep-section"><h3>'+esc(name)+'</h3><div class="cal">'+cards+'</div></section>';
  }).join('');
- renderPjpMap(names);
+ renderPjpMap(names,selDay);
 }
-month.onchange=render;
-function savedRows(){let [y,m]=month.value.split('-').map(Number),days=new Date(y,m,0).getDate(),rows=[];Object.keys(coverage).filter(n=>selectedReps.has(n)).forEach(name=>{let data=pjpData(name);for(let d=1;d<=days;d++){let v=data[d]||{};rows.push([name,periode.textContent,d,v.shift||'-',v.store||'-'])}});return rows}
+month.onchange=()=>{if(pjpDate.value&&pjpDate.value.slice(0,7)!=month.value)pjpDate.value='';render()};
+pjpDate.onchange=()=>{if(pjpDate.value)month.value=pjpDate.value.slice(0,7);render()};
+function clearPjpDate(){pjpDate.value='';render()}
+function savedRows(){let [y,m]=month.value.split('-').map(Number),days=new Date(y,m,0).getDate(),selDay=(pjpDate.value&&pjpDate.value.slice(0,7)==month.value)?Number(pjpDate.value.slice(8,10)):null,rows=[];Object.keys(coverage).filter(n=>selectedReps.has(n)).forEach(name=>{let data=pjpData(name);for(let d=selDay||1;d<=(selDay||days);d++){let v=data[d]||{};rows.push([name,periode.textContent,d,v.shift||'-',v.store||'-'])}});return rows}
 function hasSaved(){return selectedReps.size>0}
 function esc(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function fileName(ext){return 'PJP-'+month.value+'.'+ext}
+function fileName(ext){return 'PJP-'+(pjpDate.value&&pjpDate.value.slice(0,7)==month.value?pjpDate.value:month.value)+'.'+ext}
 function downloadBlob(content,type,name){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function downloadCSV(){if(!hasSaved()){saved.textContent='Centang minimal satu Representative Name dulu sebelum unduh.';return}let head=['Representative Name','Month','Tanggal','SHIFT','STORE'],lines=[head,...savedRows()].map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');downloadBlob('\ufeff'+lines,'text/csv;charset=utf-8',fileName('csv'))}
 function downloadExcel(){if(!hasSaved()){saved.textContent='Centang minimal satu Representative Name dulu sebelum unduh.';return}let head=['Representative Name','Month','Tanggal','SHIFT','STORE'],html='<html><head><meta charset="utf-8"></head><body><table border="1"><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr>'+savedRows().map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</table></body></html>';downloadBlob(html,'application/vnd.ms-excel;charset=utf-8',fileName('xls'))}
