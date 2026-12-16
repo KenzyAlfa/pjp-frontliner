@@ -245,7 +245,7 @@ html,body,body *:not(#uid):not(#pin){caret-color:transparent!important}
      <div class="pagehead"><p class="crumb">Free Display</p><h2>Free Display Pringles &amp; Kellogg</h2></div>
      <div class="fd-filters">
       <div class="fd-month"><label>Periode</label><details class="ach-ms" id="fdDetails"><summary id="fdSummary" style="font-weight:800">Desember 2026</summary><div class="ach-panel" id="fdPanel"></div></details></div>
-      <div class="fd-month"><label>Representative Name</label><details class="ach-ms" id="fdRepDetails"><summary id="fdRepSummary" style="font-weight:800">Semua Representative</summary><div class="ach-panel" id="fdRepPanel"></div></details></div>
+      <div class="fd-month"><label>Representative Name</label><details class="ach-ms" id="fdRepDetails"><summary id="fdRepSummary" style="font-weight:800">Semua Nama</summary><div class="ach-panel" id="fdRepPanel"></div></details></div>
      </div>
      <div class="stats" id="fdStats"></div>
      <div class="fd-grid">
@@ -379,7 +379,7 @@ function buildRepChecks(){
  document.getElementById('repPanel').innerHTML='<div class="acts"><button type="button" onclick="setRepChecks(true)">Pilih semua</button><button type="button" onclick="setRepChecks(false)">Hapus semua</button></div>'+Object.keys(coverage).map(n=>'<label class="ach-opt"><input type="checkbox" value="'+esc(n)+'" '+(selectedReps.has(n)?'checked':'')+' onchange="toggleRepCheck(this.value,this.checked)"><span>'+esc(n)+'</span></label>').join('');
  document.addEventListener('click',e=>{const d=document.getElementById('repDetails');if(d&&d.open&&!d.contains(e.target))d.removeAttribute('open')});
 }
-function updateRepSummary(){const names=Object.keys(coverage).filter(n=>selectedReps.has(n));document.getElementById('repSummary').textContent=!names.length?'-':names.length==Object.keys(coverage).length?'Semua Representative':names.length==1?names[0]:names.length+' Representative dipilih'}
+function updateRepSummary(){const names=Object.keys(coverage).filter(n=>selectedReps.has(n));document.getElementById('repSummary').textContent=!names.length?'-':names.length==Object.keys(coverage).length?'Semua Nama':names.length==1?names[0]:names.length+' Representative dipilih'}
 function toggleRepCheck(name,on){on?selectedReps.add(name):selectedReps.delete(name);updateRepSummary();render()}
 function setRepChecks(all){selectedReps=new Set(all?Object.keys(coverage):[]);document.querySelectorAll('#repPanel input').forEach(x=>x.checked=all);updateRepSummary();render()}
 function pjpData(name){const base=month.value=='2026-12'?(PJP_DEC[name]||{}):{};const srv=(serverPjp[month.value]&&serverPjp[month.value][name])||null;return srv?{...base,...srv}:base}
@@ -513,7 +513,7 @@ function renderFd(){
  let reps=[...repSet].sort();
  if(!repPanel.children.length){repPanel.innerHTML='<div class="acts"><button type="button" onclick="setFdReps(true)">Pilih semua</button><button type="button" onclick="setFdReps(false)">Hapus semua</button></div>'+reps.map(n=>'<label class="ach-opt"><input type="checkbox" value="'+esc(n)+'" checked onchange="renderFd()"><span>'+esc(n)+'</span></label>').join('')}
  let selReps=new Set([...repPanel.querySelectorAll('input:checked')].map(x=>x.value));
- document.getElementById('fdRepSummary').textContent=!selReps.size?'Tidak ada dipilih':selReps.size==reps.length?'Semua Representative':selReps.size==1?[...selReps][0]:selReps.size+' Representative dipilih';
+ document.getElementById('fdRepSummary').textContent=!selReps.size?'Tidak ada dipilih':selReps.size==reps.length?'Semua Nama':selReps.size==1?[...selReps][0]:selReps.size+' Representative dipilih';
  function agg(key){let map={},order=[];sel.forEach(m=>{(FD_DATA[m][key]||[]).forEach(r=>{if(!selReps.has(r[0]))return;let k=r[0]+'|'+r[1];if(!map[k]){map[k]=[r[0],r[1],0,0];order.push(map[k])}map[k][2]+=r[2];map[k][3]+=r[3]})});return order}
  let rowsP=agg('P'),rowsK=agg('K'),p=fdTable(rowsP),k=fdTable(rowsK);
  document.getElementById('fdTableP').innerHTML=p.html;
