@@ -113,6 +113,10 @@ body.logged-in .loginwrap{display:none}
 .fd-bar i.fd-redbar,.progress i.fd-redbar{background:var(--red)}
 .badge.fd-red{background:#fdecec}
 .fd-month{max-width:320px;margin-bottom:16px}
+.fd-filters{display:grid;grid-template-columns:repeat(2,minmax(0,320px));gap:16px;margin-bottom:16px}
+.fd-filters .fd-month{margin-bottom:0}
+.fd-filters>div>label{margin:0 0 5px;font-weight:800}
+@media(max-width:560px){.fd-filters{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1100px){.fd-grid{grid-template-columns:1fr}}
 /* mobile */
 @media(max-width:820px){
@@ -236,7 +240,10 @@ img,svg{max-width:100%}
 </section>
    <section id="freedisplay" class="hidden">
      <div class="pagehead"><p class="crumb">Free Display</p><h2>Free Display Pringles &amp; Kellogg</h2></div>
-     <div class="fd-month"><label style="font-weight:800">Periode</label><details class="ach-ms" id="fdDetails"><summary id="fdSummary" style="font-weight:800">Desember 2026</summary><div class="ach-panel" id="fdPanel"></div></details></div>
+     <div class="fd-filters">
+      <div class="fd-month"><label>Periode</label><details class="ach-ms" id="fdDetails"><summary id="fdSummary" style="font-weight:800">Desember 2026</summary><div class="ach-panel" id="fdPanel"></div></details></div>
+      <div class="fd-month"><label>Representative Name</label><details class="ach-ms" id="fdRepDetails"><summary id="fdRepSummary" style="font-weight:800">Semua Representative</summary><div class="ach-panel" id="fdRepPanel"></div></details></div>
+     </div>
      <div class="stats" id="fdStats"></div>
      <div class="fd-grid">
       <div class="card"><h3>Free Display Pringles</h3><div class="tablewrap"><table class="fd-table" id="fdTableP"></table></div></div>
@@ -457,18 +464,25 @@ function fdTable(rows){
  html+='<tr class="fd-total"><td colspan="2">TOTAL</td><td class="num">'+T+'</td><td class="num">'+A+'</td><td class="num '+(tp<99?'fd-red':'')+'">'+tp.toLocaleString('id-ID')+'%</td><td><div class="fd-bar"><i class="'+(tp<99?'fd-redbar':'')+'" style="width:'+Math.min(100,tp)+'%"></i></div></td></tr></tbody>';
  return {html:html,target:T,aktual:A,pct:tp};
 }
+function setFdReps(all){document.querySelectorAll('#fdRepPanel input[type=checkbox]').forEach(x=>x.checked=all);renderFd()}
 function renderFd(){
  let panel=document.getElementById('fdPanel'),months=Object.keys(FD_DATA).sort();
  function mlabel(m){return new Date(m+'-02').toLocaleDateString('id-ID',{month:'long',year:'numeric'})}
- if(!panel.children.length){panel.innerHTML=months.map(m=>'<label><input type="checkbox" value="'+m+'"'+(m==months[months.length-1]?' checked':'')+' onchange="renderFd()"> '+mlabel(m)+'</label>').join('')}
+ if(!panel.children.length){panel.innerHTML=months.map(m=>'<label class="ach-opt"><input type="checkbox" value="'+m+'"'+(m==months[months.length-1]?' checked':'')+' onchange="renderFd()"><span>'+mlabel(m)+'</span></label>').join('')}
  let sel=[...panel.querySelectorAll('input:checked')].map(x=>x.value);
  document.getElementById('fdSummary').textContent=!sel.length?'Pilih Periode':sel.length==1?mlabel(sel[0]):sel.length+' bulan dipilih';
- function agg(key){let map={},order=[];sel.forEach(m=>{(FD_DATA[m][key]||[]).forEach(r=>{let k=r[0]+'|'+r[1];if(!map[k]){map[k]=[r[0],r[1],0,0];order.push(map[k])}map[k][2]+=r[2];map[k][3]+=r[3]})});return order}
+ let repPanel=document.getElementById('fdRepPanel'),repSet=new Set();
+ Object.values(FD_DATA).forEach(d=>['P','K'].forEach(key=>(d[key]||[]).forEach(r=>repSet.add(r[0]))));
+ let reps=[...repSet].sort();
+ if(!repPanel.children.length){repPanel.innerHTML='<div class="acts"><button type="button" onclick="setFdReps(true)">Pilih semua</button><button type="button" onclick="setFdReps(false)">Hapus semua</button></div>'+reps.map(n=>'<label class="ach-opt"><input type="checkbox" value="'+esc(n)+'" checked onchange="renderFd()"><span>'+esc(n)+'</span></label>').join('')}
+ let selReps=new Set([...repPanel.querySelectorAll('input:checked')].map(x=>x.value));
+ document.getElementById('fdRepSummary').textContent=!selReps.size?'Tidak ada dipilih':selReps.size==reps.length?'Semua Representative':selReps.size==1?[...selReps][0]:selReps.size+' Representative dipilih';
+ function agg(key){let map={},order=[];sel.forEach(m=>{(FD_DATA[m][key]||[]).forEach(r=>{if(!selReps.has(r[0]))return;let k=r[0]+'|'+r[1];if(!map[k]){map[k]=[r[0],r[1],0,0];order.push(map[k])}map[k][2]+=r[2];map[k][3]+=r[3]})});return order}
  let rowsP=agg('P'),rowsK=agg('K'),p=fdTable(rowsP),k=fdTable(rowsK);
  document.getElementById('fdTableP').innerHTML=p.html;
  document.getElementById('fdTableK').innerHTML=k.html;
  function stat(name,x){return '<div class="stat"><div class="row">'+name+'</div><div class="big">'+x.aktual+' <small>/ '+x.target+' display</small></div><span class="badge '+(x.pct<99?'fd-red':'')+'">'+x.pct.toLocaleString('id-ID')+'% dari target</span><div class="progress"><i class="'+(x.pct<99?'fd-redbar':'')+'" style="width:'+Math.min(100,x.pct)+'%"></i></div></div>'}
- document.getElementById('fdStats').innerHTML=(rowsP.length||rowsK.length)?stat('Free Display Pringles',p)+stat('Free Display Kellogg',k):'<div class="card"><b>Data Free Display periode terpilih belum tersedia.</b><p class="note">Centang bulan lain, misalnya Oktober, November, atau Desember 2026.</p></div>';
+ document.getElementById('fdStats').innerHTML=(rowsP.length||rowsK.length)?stat('Free Display Pringles',p)+stat('Free Display Kellogg',k):(!selReps.size?'<div class="card"><b>Tidak ada Representative dipilih.</b><p class="note">Centang minimal satu Representative Name.</p></div>':'<div class="card"><b>Data Free Display periode terpilih belum tersedia.</b><p class="note">Centang bulan lain, misalnya Oktober, November, atau Desember 2026.</p></div>');
 }
 
 /* Filter Pencapaian: data Sep-Des 2026 ter-compile dari dashboard.
