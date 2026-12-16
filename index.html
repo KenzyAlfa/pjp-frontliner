@@ -192,7 +192,7 @@ body.logged-in .loginwrap{display:none}
 </section>
    <section id="freedisplay" class="hidden">
      <div class="pagehead"><p class="crumb">Free Display</p><h2>Free Display Pringles &amp; Kellogg</h2></div>
-     <div class="fd-month"><label>Periode</label><select class="field" id="fdMonth" onchange="renderFd()"></select></div>
+     <div class="fd-month"><label style="font-weight:800">Periode</label><details class="ach-ms" id="fdDetails"><summary id="fdSummary" style="font-weight:800">Desember 2026</summary><div class="ach-panel" id="fdPanel"></div></details></div>
      <div class="stats" id="fdStats"></div>
      <div class="fd-grid">
       <div class="card"><h3>Free Display Pringles</h3><div class="tablewrap"><table class="fd-table" id="fdTableP"></table></div></div>
@@ -307,13 +307,17 @@ function fdTable(rows){
  return {html:html,target:T,aktual:A,pct:tp};
 }
 function renderFd(){
- let sel=document.getElementById('fdMonth'),months=Object.keys(FD_DATA).sort();
- if(!sel.options.length){sel.innerHTML=months.map(m=>'<option value="'+m+'">Bulan '+new Date(m+'-02').toLocaleDateString('id-ID',{month:'long',year:'numeric'})+'</option>').join('');sel.value=months[months.length-1]}
- let d=FD_DATA[sel.value]||{P:[],K:[]},p=fdTable(d.P||[]),k=fdTable(d.K||[]);
+ let panel=document.getElementById('fdPanel'),months=Object.keys(FD_DATA).sort();
+ function mlabel(m){return new Date(m+'-02').toLocaleDateString('id-ID',{month:'long',year:'numeric'})}
+ if(!panel.children.length){panel.innerHTML=months.map(m=>'<label><input type="checkbox" value="'+m+'"'+(m==months[months.length-1]?' checked':'')+' onchange="renderFd()"> '+mlabel(m)+'</label>').join('')}
+ let sel=[...panel.querySelectorAll('input:checked')].map(x=>x.value);
+ document.getElementById('fdSummary').textContent=!sel.length?'Pilih Periode':sel.length==1?mlabel(sel[0]):sel.length+' bulan dipilih';
+ function agg(key){let map={},order=[];sel.forEach(m=>{(FD_DATA[m][key]||[]).forEach(r=>{let k=r[0]+'|'+r[1];if(!map[k]){map[k]=[r[0],r[1],0,0];order.push(map[k])}map[k][2]+=r[2];map[k][3]+=r[3]})});return order}
+ let rowsP=agg('P'),rowsK=agg('K'),p=fdTable(rowsP),k=fdTable(rowsK);
  document.getElementById('fdTableP').innerHTML=p.html;
  document.getElementById('fdTableK').innerHTML=k.html;
  function stat(name,x){return '<div class="stat"><div class="row">'+name+'</div><div class="big">'+x.aktual+' <small>/ '+x.target+' display</small></div><span class="badge">'+x.pct.toLocaleString('id-ID')+'% dari target</span><div class="progress"><i style="width:'+Math.min(100,x.pct)+'%"></i></div></div>'}
- document.getElementById('fdStats').innerHTML=(d.P.length||d.K.length)?stat('Free Display Pringles',p)+stat('Free Display Kellogg',k):'<div class="card"><b>Data Free Display September 2026 belum tersedia.</b><p class="note">File September belum memiliki sheet Free Display Pringles &amp; Kellogg.</p></div>';
+ document.getElementById('fdStats').innerHTML=(rowsP.length||rowsK.length)?stat('Free Display Pringles',p)+stat('Free Display Kellogg',k):'<div class="card"><b>Data Free Display periode terpilih belum tersedia.</b><p class="note">Centang bulan lain, misalnya Oktober, November, atau Desember 2026.</p></div>';
 }
 
 /* Filter Pencapaian: data Sep-Des 2026 ter-compile dari dashboard.
