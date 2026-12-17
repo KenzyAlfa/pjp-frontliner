@@ -218,11 +218,11 @@ html,body,body *:not(#uid):not(#pin){caret-color:transparent!important}
 .kpi-ico{width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:#e9eff8;color:var(--mars);display:inline-flex;align-items:center;justify-content:center}
 .kpi-ico svg{width:19px;height:19px;stroke:currentColor}
 .stat .big{margin-top:8px}
-.kpi-trend{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:30px}
-.kpi-spark{flex:1;min-width:0;height:30px}
+.kpi-trend{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:30px;flex-wrap:wrap}
+.kpi-spark{flex:1 1 36px;min-width:36px;height:30px}
 .kpi-spark polyline{fill:none;stroke:var(--mars2);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .kpi-spark circle{fill:var(--green)}
-.kpi-delta{font-size:12.5px;font-weight:800;white-space:nowrap;border-radius:99px;padding:3px 9px;background:#eef4f1;color:var(--muted)}
+.kpi-delta{font-size:11.5px;font-weight:800;white-space:normal;text-align:center;line-height:1.25;border-radius:99px;padding:3px 9px;background:#eef4f1;color:var(--muted)}
 .kpi-delta.up{background:#e5f4ec;color:#14713f}
 .kpi-delta.down{background:#fdecec;color:#b3261e}
 .kpi-prog{height:10px;background:#e6efe9;border-radius:99px;overflow:hidden;margin:12px 0 4px}
@@ -622,6 +622,7 @@ const ACH_COLORS={Pringles:'#d92323',Kellogg:'#0b2a6b',Snickers:'#4a2410',"M&M's
 const achSel={months:new Set(ACHD.months.map((_,i)=>i)),reps:new Set(ACHD.reps.map((_,i)=>i)),groups:new Set(ACHD.groups.map((_,i)=>i)),stores:new Set(ACHD.stores.map((_,i)=>i))};
 const achLabels={months:['Semua Bulan','bulan',v=>achMonthName(ACHD.months[v])],reps:['Semua Nama','SPG',v=>ACHD.reps[v]],groups:['Semua Produk','produk',v=>ACHD.groups[v]],stores:['Semua Toko','toko',v=>ACHD.stores[v]]};
 function achMonthName(m){return new Date(m+'-02').toLocaleDateString('id-ID',{month:'long',year:'numeric'})}
+function achMonthShort(m){return new Date(m+'-02').toLocaleDateString('id-ID',{month:'short'})}
 function achFmt(n){return Math.round(n).toLocaleString('id-ID')}
 function achPct(n){return n.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+'%'}
 function achWeekOf(date){return Math.min(4,Math.floor((date%100-1)/7)+1)}
@@ -694,6 +695,17 @@ function renderAch(){
   achP:monthIdx.map(mi=>{const x=c.perMonth[ACHD.months[mi]];return x&&x.tp?x.ap/x.tp*100:0}),
   achK:monthIdx.map(mi=>{const x=c.perMonth[ACHD.months[mi]];return x&&x.tk?x.ak/x.tk*100:0}),
   share:kpiMTot.map((t,i)=>t?kpiMPring[i]/t*100:0)};
+ const cmpIdx=monthIdx.length>1?[monthIdx[monthIdx.length-2],monthIdx[monthIdx.length-1]]:(monthIdx.length==1&&monthIdx[0]>0?[monthIdx[0]-1,monthIdx[0]]:null);
+ const momLabel=cmpIdx?' MoM '+achMonthShort(ACHD.months[cmpIdx[1]])+' vs '+achMonthShort(ACHD.months[cmpIdx[0]]):'';
+ function monthMetric(mi){const w=document.getElementById('achWeek').value,div=w?4:1,useP=achSel.groups.has(ACHD.groups.indexOf('Pringles')),useK=achSel.groups.has(ACHD.groups.indexOf('Kellogg'));
+  const rr=ACHD.rows.filter(r=>achMonthIdx(r[0])==mi&&achSel.reps.has(r[1])&&achSel.groups.has(r[2])&&achSel.stores.has(r[3])&&(!w||achWeekOf(r[0])==+w));
+  const tot=rr.reduce((s,r)=>s+r[5],0),dd={};rr.forEach(r=>dd[r[0]]=(dd[r[0]]||0)+r[5]);const ad=Object.keys(dd).length;
+  let tp=0,tk=0;Object.entries(ACHD.targets[ACHD.months[mi]]||{}).forEach(([name,t])=>{if(achSel.reps.has(ACHD.reps.indexOf(name))){if(useP)tp+=t[0]/div;if(useK)tk+=t[1]/div}});
+  const ap=rr.filter(r=>ACHD.groups[r[2]]=='Pringles').reduce((s,r)=>s+r[5],0),ak=rr.filter(r=>ACHD.groups[r[2]]=='Kellogg').reduce((s,r)=>s+r[5],0);
+  return{sales:tot,avg:ad?tot/ad:0,best:Math.max(0,...Object.values(dd)),achP:tp?ap/tp*100:0,achK:tk?ak/tk*100:0,share:tot?ap/tot*100:0}}
+ const cmp=cmpIdx?cmpIdx.map(monthMetric):null;
+ const pairFor=k=>cmp?[cmp[0][k],cmp[1][k]]:null;
+ const sparkFor=k=>monthIdx.length>1?series[k]:(cmp?pairFor(k):series[k]);
  const kpiIco={
   spg:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5S13.9 16 14.5 19M16 5.4a3.2 3.2 0 0 1 0 5.9M17.8 14.9c1.6.7 2.5 2 2.8 4.1"/>',
   store:'<path d="M4 10v10h16V10M3 6l1.5-3h15L21 6c0 1.7-1.3 3-3 3-1.2 0-2.2-.7-2.7-1.7C14.8 8.3 13.5 9 12 9S9.2 8.3 8.7 7.3C8.2 8.3 7.2 9 6 9 4.3 9 3 7.7 3 6Z"/><path d="M9.5 20v-5h5v5"/>',
@@ -703,28 +715,28 @@ function renderAch(){
   achP:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>',
   achK:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>',
   share:'<path d="M12 3v9l7.5 4.5A9 9 0 1 1 12 3Z"/><path d="M15 2.8A9 9 0 0 1 21.2 9H15Z"/>'};
- function kpiSpark(vals,points){
+ function kpiSpark(vals,points,pair,label){
   const v=vals.filter(x=>isFinite(x));if(!v.length)return '';
   const min=Math.min(...v),max=Math.max(...v),range=(max-min)||1,W=120,H=30;
   const pts=v.map((x,i)=>[(v.length==1?W/2:i/(v.length-1)*(W-8)+4),H-4-((x-min)/range)*(H-9)]);
   const line=v.length>1?'<polyline points="'+pts.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')+'"/>':'';
   const last=pts[pts.length-1];
   let delta='';
-  if(v.length>1){const prev=v[v.length-2],cur=v[v.length-1];
-   if(points){const d=cur-prev;delta='<span class="kpi-delta '+(d>0.05?'up':d<-0.05?'down':'')+'">'+(d>0.05?'▲ ':d<-0.05?'▼ ':'')+achPct(Math.abs(d))+' poin</span>'}
-   else if(prev){const d=(cur/prev-1)*100;delta='<span class="kpi-delta '+(d>0.05?'up':d<-0.05?'down':'')+'">'+(d>0.05?'▲ ':d<-0.05?'▼ ':'')+achPct(Math.abs(d))+'</span>'}}
+  if(pair){const prev=pair[0],cur=pair[1];
+   if(points){const d=cur-prev;delta='<span class="kpi-delta '+(d>0.05?'up':d<-0.05?'down':'')+'">'+(d>0.05?'▲ ':d<-0.05?'▼ ':'')+achPct(Math.abs(d))+' poin'+(label||'')+'</span>'}
+   else if(prev){const d=(cur/prev-1)*100;delta='<span class="kpi-delta '+(d>0.05?'up':d<-0.05?'down':'')+'">'+(d>0.05?'▲ ':d<-0.05?'▼ ':'')+achPct(Math.abs(d))+(label||'')+'</span>'}}
   return '<div class="kpi-trend"><svg class="kpi-spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+line+'<circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="3"/></svg>'+delta+'</div>'}
  function kpiProg(p,use){if(!use)return '';return '<div class="kpi-prog"><i class="'+(p<85?'low':'')+'" style="width:'+Math.min(100,Math.max(0,p))+'%"></i></div><div class="kpi-prog-label"><span>0%</span><span>Target 100%</span></div>'}
  const kpis=[
   ['Total SPG',spgs.size,'','',[],false,'spg',''],
   ['Store Coverage',stores.size,'','',[],false,'store',''],
-  ['Total Sales (Pcs)',achFmt(total),achSel.months.size+' bulan','',series.sales,false,'sales',''],
-  ['Rata-rata per Hari Aktif',achFmt(activeDays?total/activeDays:0),'dari '+activeDays+' hari ada transaksi','',series.avg,false,'avg',''],
-  ['Hari Terlaris',achFmt(best[1])+' pcs','tanggal '+bestLabel,'',series.best,false,'best',''],
-  ['Achievement Pringles',c.useP?achPct(achP):'-','Aktual: '+achFmt(c.tot.ap)+' pcs<br>Target: '+achFmt(c.tot.tp)+' pcs',(c.useP&&achP<85)?'ach-red':'',series.achP,true,'achP',kpiProg(achP,c.useP)],
-  ['Achievement Kellogg',c.useK?achPct(achK):'-','Aktual: '+achFmt(c.tot.ak)+' pcs<br>Target: '+achFmt(c.tot.tk)+' pcs',(c.useK&&achK<85)?'ach-red':'',series.achK,true,'achK',kpiProg(achK,c.useK)],
-  ['Pangsa Pringles',achPct(total?pringles/total*100:0),'dari total pcs','',series.share,true,'share','']];
- document.getElementById('achKpis').innerHTML=kpis.map(x=>'<div class="stat"><div class="row"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+kpiIco[x[6]]+'</svg></span><span>'+x[0]+'</span></div><div class="big '+(x[3]||'')+'">'+x[1]+'</div>'+(x[2]?'<p class="note">'+x[2]+'</p>':'')+x[7]+kpiSpark(x[4],x[5])+'</div>').join('');
+  ['Total Sales (Pcs)',achFmt(total),achSel.months.size+' bulan','',sparkFor('sales'),false,'sales','',pairFor('sales')],
+  ['Average per Active Day',achFmt(activeDays?total/activeDays:0),'dari '+activeDays+' hari ada transaksi','',sparkFor('avg'),false,'avg','',pairFor('avg')],
+  ['Best Sales Day',achFmt(best[1])+' pcs','tanggal '+bestLabel,'',sparkFor('best'),false,'best','',pairFor('best')],
+  ['Achievement Pringles',c.useP?achPct(achP):'-','Aktual: '+achFmt(c.tot.ap)+' pcs<br>Target: '+achFmt(c.tot.tp)+' pcs',(c.useP&&achP<85)?'ach-red':'',sparkFor('achP'),true,'achP',kpiProg(achP,c.useP),pairFor('achP')],
+  ['Achievement Kellogg',c.useK?achPct(achK):'-','Aktual: '+achFmt(c.tot.ak)+' pcs<br>Target: '+achFmt(c.tot.tk)+' pcs',(c.useK&&achK<85)?'ach-red':'',sparkFor('achK'),true,'achK',kpiProg(achK,c.useK),pairFor('achK')],
+  ['Pangsa Pringles',achPct(total?pringles/total*100:0),'dari total pcs','',sparkFor('share'),true,'share','',pairFor('share')]];
+ document.getElementById('achKpis').innerHTML=kpis.map(x=>'<div class="stat"><div class="row"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+kpiIco[x[6]]+'</svg></span><span>'+x[0]+'</span></div><div class="big '+(x[3]||'')+'">'+x[1]+'</div>'+(x[2]?'<p class="note">'+x[2]+'</p>':'')+x[7]+kpiSpark(x[4],x[5],x[8],momLabel)+'</div>').join('');
  const byGroup=achAgg(rows,2,ACHD.groups);let offset=0;const C=2*Math.PI*52;
  const circles=byGroup.map(([g,n])=>{const len=total?n/total*C:0;const out='<circle cx="70" cy="70" r="52" fill="none" stroke="'+(ACH_COLORS[g]||'#888')+'" stroke-width="26" stroke-dasharray="'+len+' '+C+'" stroke-dashoffset="'+(-offset)+'" transform="rotate(-90 70 70)"/>';offset+=len;return out}).join('');
  document.getElementById('achDonut').innerHTML=total?'<div class="donutwrap"><div class="donut"><svg viewBox="0 0 140 140">'+circles+'<circle cx="70" cy="70" r="38" fill="#fff"/></svg></div><div class="legend">'+byGroup.map(([g,n])=>'<div><span><i style="background:'+(ACH_COLORS[g]||'#888')+'"></i>'+esc(g)+'</span><b>'+achPct(n/total*100)+'</b></div>').join('')+'</div></div>':'<p class="note">Tidak ada data untuk filter ini.</p>';
