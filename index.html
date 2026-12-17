@@ -716,8 +716,8 @@ function renderAch(){
   return '<div class="kpi-trend"><svg class="kpi-spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+line+'<circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="3"/></svg>'+delta+'</div>'}
  function kpiProg(p,use){if(!use)return '';return '<div class="kpi-prog"><i class="'+(p<85?'low':'')+'" style="width:'+Math.min(100,Math.max(0,p))+'%"></i></div><div class="kpi-prog-label"><span>0%</span><span>Target 100%</span></div>'}
  const kpis=[
-  ['Total SPG',spgs.size,'','',series.spg,false,'spg',''],
-  ['Store Coverage',stores.size,'','',series.store,false,'store',''],
+  ['Total SPG',spgs.size,'','',[],false,'spg',''],
+  ['Store Coverage',stores.size,'','',[],false,'store',''],
   ['Total Sales (Pcs)',achFmt(total),achSel.months.size+' bulan','',series.sales,false,'sales',''],
   ['Rata-rata per Hari Aktif',achFmt(activeDays?total/activeDays:0),'dari '+activeDays+' hari ada transaksi','',series.avg,false,'avg',''],
   ['Hari Terlaris',achFmt(best[1])+' pcs','tanggal '+bestLabel,'',series.best,false,'best',''],
