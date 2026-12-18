@@ -310,7 +310,8 @@ td.num,th.num{text-align:right!important;font-variant-numeric:tabular-nums;white
 .kpi-spark polyline.spark-line{fill:none;stroke:var(--mars2);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 2px rgba(23,53,43,.35))}
 .kpi-spark circle{fill:#fff;stroke:var(--green);stroke-width:1.6}
 .kpi-spark circle.spark-last{fill:var(--green);stroke:#fff;stroke-width:1.8;filter:drop-shadow(0 2px 3px rgba(23,53,43,.45))}
-@media(max-width:560px){.donut{width:210px;margin:0 auto}}
+.rep-short{display:none}
+@media(max-width:560px){.donut{width:210px;margin:0 auto}.rep-full{display:none}.rep-short{display:inline}}
 </style><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <div class="loginwrap" id="loginwrap">
  <section id="login" class="loginbox"><img class="logoimg" alt="Logo"><h2>Login Admin</h2>
@@ -352,7 +353,7 @@ td.num,th.num{text-align:right!important;font-variant-numeric:tabular-nums;white
  <div class="card"><h3>Sales by Product Group (Pcs)</h3><div id="achDonut"></div></div>
  <div class="card"><h3>Monthly Sales (Pcs)</h3><div id="achMonthly"></div><p class="note" id="achMonthlyNote"></p></div>
  <div class="card"><h3 id="achTrendTitle">Sales Trend — pcs per minggu</h3><div id="achTrend"></div></div>
- <div class="card"><h3>Sales by SPG (Pcs)</h3><div id="achBySpg"></div></div>
+ <div class="card"><h3 id="achBySpgTitle">Sales by Sales Representative (Pcs)</h3><div id="achBySpg"></div></div>
  <div class="card"><h3>Top 10 Store (Pcs)</h3><div id="achTopStore"></div></div>
  <div class="card"><h3>Top 10 Account (Pcs)</h3><div id="achTopAccount"></div></div>
 </div>
@@ -433,6 +434,8 @@ function applyAccess(){
  photoChange.style.display=adm?'':'none';
  photoRemove.style.display=adm&&(auth&&auth.photo_url)?'':'none';
  document.querySelectorAll('#menu button').forEach(b=>b.style.display='');
+ const t=document.getElementById('achBySpgTitle');if(t)t.textContent='Sales by '+repLabel()+' (Pcs)';
+ try{updateAchSummary('reps');renderAch();renderFd()}catch(e){}
 }
 function openLogin(){err.textContent='';pin.value='';document.body.classList.add('show-login');setTimeout(()=>uid.focus(),50)}
 function closeLogin(){document.body.classList.remove('show-login')}
@@ -589,6 +592,10 @@ const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJl
 let auth=null;try{auth=JSON.parse(sessionStorage.getItem('rr-auth')||'null')}catch(e){}
 let serverPjp={},serverPjpLoaded={},serverPjpLoading={};
 function isAdmin(){return !!(auth&&auth.role=='admin'&&String(auth.name||auth.id||'').trim().toLowerCase()=='rizki')}
+/* Label peran: super-admin tetap 'SPG', publik/karyawan 'Sales Representative'. */
+function repLabel(){return isAdmin()?'SPG':'Sales Representative'}
+function repLabelShort(){return isAdmin()?'SPG':'Sales Rep.'}
+function repLabelHtml(){return isAdmin()?'SPG':'<span class="rep-full">Sales Representative</span><span class="rep-short">Sales Rep.</span>'}
 function myRep(){if(!auth||isAdmin())return '';const n=Object.keys(coverage).find(x=>x.toUpperCase()==String(auth.name||'').trim().toUpperCase());return n||''}
 async function sbRpc(name,args){
  const url=SB_URL+'/rest/v1/rpc/'+name;
@@ -630,7 +637,7 @@ const FD_DATA={"2026-09":{"P": [["Annisa Salsabila", "Brastagi Supermarket Cemar
 function fdPct(a,t){return t?Math.round(a/t*1000)/10:0}
 function fdTable(rows){
  let bySpg={};rows.forEach(r=>{(bySpg[r[0]]=bySpg[r[0]]||[]).push(r)});
- let html='<colgroup><col style="width:18%"><col style="width:32%"><col style="width:11%"><col style="width:11%"><col style="width:12%"><col style="width:16%"></colgroup><thead><tr><th>SPG</th><th>Store</th><th class="num">Target</th><th class="num">Aktual</th><th class="num">Ach.</th><th></th></tr></thead><tbody>';
+ let html='<colgroup><col style="width:18%"><col style="width:32%"><col style="width:11%"><col style="width:11%"><col style="width:12%"><col style="width:16%"></colgroup><thead><tr><th>'+repLabelShort()+'</th><th>Store</th><th class="num">Target</th><th class="num">Aktual</th><th class="num">Ach.</th><th></th></tr></thead><tbody>';
  let T=0,A=0;
  Object.keys(bySpg).forEach(spg=>{
   let st=0,sa=0;
@@ -684,7 +691,7 @@ function buildAchFilters(){
  });
  document.addEventListener('click',e=>{document.querySelectorAll('.ach-ms[open]').forEach(d=>{if(!d.contains(e.target))d.removeAttribute('open')})});
 }
-function updateAchSummary(key){const n=achSel[key].size,total=key=='months'?ACHD.months.length:key=='reps'?ACHD.reps.length:key=='groups'?ACHD.groups.length:ACHD.stores.length;document.getElementById('sum-'+key).textContent=n==0?'Tidak ada dipilih':n==total?achLabels[key][0]:n==1?achLabels[key][2]([...achSel[key]][0]):n+' '+achLabels[key][1]+' dipilih'}
+function updateAchSummary(key){const n=achSel[key].size,total=key=='months'?ACHD.months.length:key=='reps'?ACHD.reps.length:key=='groups'?ACHD.groups.length:ACHD.stores.length;document.getElementById('sum-'+key).textContent=n==0?'Tidak ada dipilih':n==total?achLabels[key][0]:n==1?achLabels[key][2]([...achSel[key]][0]):n+' '+(key=='reps'?repLabel():achLabels[key][1])+' dipilih'}
 function toggleAchFilter(key,i,on){on?achSel[key].add(i):achSel[key].delete(i);updateAchSummary(key);renderAch()}
 function setAchFilter(key,all){const total=key=='months'?ACHD.months.length:key=='reps'?ACHD.reps.length:key=='groups'?ACHD.groups.length:ACHD.stores.length;achSel[key]=new Set(all?Array.from({length:total},(_,i)=>i):[]);document.querySelectorAll('#panel-'+key+' input').forEach(x=>x.checked=all);updateAchSummary(key);renderAch()}
 function clearAchFilters(){Object.keys(achSel).forEach(k=>setAchFilter(k,true));document.getElementById('achWeek').value='';renderAch()}
@@ -714,14 +721,14 @@ function renderAchMap(rows,total){
  const agg={};rows.forEach(r=>{const store=ACHD.stores[r[3]];if(!agg[store])agg[store]={store,n:0,reps:new Set()};agg[store].n+=r[5];agg[store].reps.add(ACHD.reps[r[1]])});
  const items=Object.values(agg).sort((a,b)=>b.n-a.n).map(x=>({...x,geo:STORE_GEO_BY_KEY[geoKey(x.store)]}));
  if(!items.length){note.textContent='Tidak ada store pada filter aktif.';list.innerHTML='';achMapMarkers=[];if(achMapLayer)achMapLayer.clearLayers();return}
- note.textContent=items.length+' store pada filter aktif • total '+achFmt(total)+' pcs. Pin bernomor sesuai daftar di bawah peta; klik pin atau daftar untuk alamat, SPG, dan pcs.';
- list.innerHTML=items.map((x,i)=>{const addr=x.geo?(x.geo.addr+', '+x.geo.city):'Alamat belum tersedia';const q=encodeURIComponent((x.geo?x.geo.name:x.store)+' '+addr);const pct=total?x.n/total*100:0;return '<div class="pjp-map-item"><b>'+(i+1)+'. '+esc(x.store)+'</b><span>'+esc(addr)+'</span><br><span class="note">SPG: '+esc([...x.reps].join(', '))+' • Penjualan: <b>'+achFmt(x.n)+' pcs</b> • Kontribusi '+achPct(pct)+' dari total penjualan filter</span><br><button type="button" class="ghost" style="padding:6px 10px;margin:6px 6px 0 0" onclick="focusAchStore('+i+')">Lihat Pin</button><a href="https://www.google.com/maps/search/?api=1&query='+q+'" target="_blank" rel="noopener">Buka di Google Maps</a></div>'}).join('');
+ note.textContent=items.length+' store pada filter aktif • total '+achFmt(total)+' pcs. Pin bernomor sesuai daftar di bawah peta; klik pin atau daftar untuk alamat, '+repLabel()+', dan pcs.';
+ list.innerHTML=items.map((x,i)=>{const addr=x.geo?(x.geo.addr+', '+x.geo.city):'Alamat belum tersedia';const q=encodeURIComponent((x.geo?x.geo.name:x.store)+' '+addr);const pct=total?x.n/total*100:0;return '<div class="pjp-map-item"><b>'+(i+1)+'. '+esc(x.store)+'</b><span>'+esc(addr)+'</span><br><span class="note">'+repLabel()+': '+esc([...x.reps].join(', '))+' • Penjualan: <b>'+achFmt(x.n)+' pcs</b> • Kontribusi '+achPct(pct)+' dari total penjualan filter</span><br><button type="button" class="ghost" style="padding:6px 10px;margin:6px 6px 0 0" onclick="focusAchStore('+i+')">Lihat Pin</button><a href="https://www.google.com/maps/search/?api=1&query='+q+'" target="_blank" rel="noopener">Buka di Google Maps</a></div>'}).join('');
  if(!window.L){if(!achMapRetry){achMapRetry=true;setTimeout(()=>{achMapRetry=false;renderAch()},700)}return}
  if(!achMap){achMap=makeStoreMap('achMap');achMapLayer=L.layerGroup().addTo(achMap)}
  achMapLayer.clearLayers();achMapMarkers=[];const bounds=[];
  items.forEach((x,i)=>{if(!x.geo){achMapMarkers.push(null);return}const pct=total?x.n/total*100:0,latlng=[x.geo.lat,x.geo.lng];bounds.push(latlng);
   const marker=L.marker(latlng,{icon:numberedPin(i+1),title:(i+1)+'. '+x.store}).addTo(achMapLayer)
-   .bindPopup('<b>'+(i+1)+'. '+esc(x.store)+'</b><br>'+esc(x.geo.addr)+', '+esc(x.geo.city)+'<br>SPG: '+esc([...x.reps].join(', '))+'<br>Penjualan: <b>'+achFmt(x.n)+' pcs</b> • Kontribusi '+achPct(pct)+' dari total penjualan filter<br><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.geo.name+' '+x.geo.addr+', '+x.geo.city)+'" target="_blank" rel="noopener">Buka di Google Maps</a>');
+   .bindPopup('<b>'+(i+1)+'. '+esc(x.store)+'</b><br>'+esc(x.geo.addr)+', '+esc(x.geo.city)+'<br>'+repLabel()+': '+esc([...x.reps].join(', '))+'<br>Penjualan: <b>'+achFmt(x.n)+' pcs</b> • Kontribusi '+achPct(pct)+' dari total penjualan filter<br><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.geo.name+' '+x.geo.addr+', '+x.geo.city)+'" target="_blank" rel="noopener">Buka di Google Maps</a>');
   achMapMarkers.push(marker)});
  fitStoreBounds(achMap,bounds,12);
 }
@@ -785,9 +792,9 @@ function renderAch(){
    else if(prev){const d=(cur/prev-1)*100;delta='<span class="kpi-delta '+(d>0.05?'up':d<-0.05?'down':'')+'">'+(d>0.05?'▲ ':d<-0.05?'▼ ':'')+achPct(Math.abs(d))+(label||'')+'</span>'}}
   return '<div class="kpi-trend"><svg class="kpi-spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+line+'<circle class="spark-last" cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="3.4"/></svg>'+delta+'</div>'}
  function kpiProg(p,use){if(!use)return '';return '<div class="kpi-prog"><i class="'+(p<80?'low':'')+'" style="width:'+Math.min(100,Math.max(0,p))+'%"></i></div><div class="kpi-prog-label"><span>0%</span><span>Target 100%</span></div>'}
- const achScope=Object.keys(c.perSpg).length+' SPG dipilih • '+[...achSel.months].sort().map(mi=>achMonthName(ACHD.months[mi])).join(', ')+(achSel.stores.size<ACHD.stores.length?' • '+achSel.stores.size+' toko dipilih':' • Semua toko')+(document.getElementById('achWeek').value?' • Minggu '+document.getElementById('achWeek').value:'');
+ const achScope=Object.keys(c.perSpg).length+' '+repLabel()+' dipilih • '+[...achSel.months].sort().map(mi=>achMonthName(ACHD.months[mi])).join(', ')+(achSel.stores.size<ACHD.stores.length?' • '+achSel.stores.size+' toko dipilih':' • Semua toko')+(document.getElementById('achWeek').value?' • Minggu '+document.getElementById('achWeek').value:'');
  const kpis=[
-  ['Total SPG',spgs.size,'','',[],false,'spg',''],
+  ['Total '+repLabelHtml(),spgs.size,'','',[],false,'spg',''],
   ['Store Coverage',stores.size,'','',[],false,'store',''],
   ['Total Sales (Pcs)',achFmt(total),achSel.months.size+' bulan','',sparkFor('sales'),false,'sales','',pairFor('sales')],
   ['Average per Active Day',achFmt(activeDays?total/activeDays:0),'dari '+activeDays+' hari ada transaksi','',sparkFor('avg'),false,'avg','',pairFor('avg')],
@@ -816,7 +823,7 @@ function renderAch(){
  const monthly=[...achSel.months].sort().map(mi=>[achMonthName(ACHD.months[mi]),rows.filter(r=>achMonthIdx(r[0])==mi).reduce((s,r)=>s+r[5],0)]);monthly.forEach((x,i)=>{x[2]=i&&monthly[i-1][1]?(x[1]/monthly[i-1][1]-1)*100:null});
  document.getElementById('achMonthly').innerHTML=achBarChart(monthly,'#0b2a6b');
  const mTot=monthly.reduce((s,x)=>s+x[1],0),mHi=[...monthly].sort((a,b)=>b[1]-a[1])[0],mLo=[...monthly].sort((a,b)=>a[1]-b[1])[0],mLast=monthly[monthly.length-1];
- document.getElementById('achMonthlyNote').innerHTML=monthly.length?('Total <b>'+achFmt(mTot)+' pcs</b> dari '+monthly.length+' bulan pada filter aktif ('+spgs.size+' SPG, '+stores.size+' store), rata-rata <b>'+achFmt(mTot/monthly.length)+' pcs/bulan</b>. Tertinggi <b>'+esc(mHi[0])+' '+achFmt(mHi[1])+' pcs</b>, terendah <b>'+esc(mLo[0])+' '+achFmt(mLo[1])+' pcs</b>.'+(mLast[2]!=null?' Bulan terakhir <b>'+esc(mLast[0])+'</b> '+(mLast[2]>=0?'naik':'turun')+' <b>'+achPct(Math.abs(mLast[2]))+'</b> dibanding bulan sebelumnya (MoM).':'')):'Tidak ada data Monthly Sales untuk filter ini.';
+ document.getElementById('achMonthlyNote').innerHTML=monthly.length?('Total <b>'+achFmt(mTot)+' pcs</b> dari '+monthly.length+' bulan pada filter aktif ('+spgs.size+' '+repLabel()+', '+stores.size+' store), rata-rata <b>'+achFmt(mTot/monthly.length)+' pcs/bulan</b>. Tertinggi <b>'+esc(mHi[0])+' '+achFmt(mHi[1])+' pcs</b>, terendah <b>'+esc(mLo[0])+' '+achFmt(mLo[1])+' pcs</b>.'+(mLast[2]!=null?' Bulan terakhir <b>'+esc(mLast[0])+'</b> '+(mLast[2]>=0?'naik':'turun')+' <b>'+achPct(Math.abs(mLast[2]))+'</b> dibanding bulan sebelumnya (MoM).':'')):'Tidak ada data Monthly Sales untuk filter ini.';
  let trend;
  if(achSel.months.size==1){document.getElementById('achTrendTitle').textContent='Sales Trend — pcs per hari';trend=Object.entries(days).sort().map(([d,n])=>[+String(d).slice(6),n])}
  else{document.getElementById('achTrendTitle').textContent='Sales Trend — pcs per minggu';const buckets={};rows.forEach(r=>{const ds=String(r[0]),date=new Date(+ds.slice(0,4),+ds.slice(4,6)-1,+ds.slice(6)),start=new Date(2026,8,1),idx=Math.floor((date-start)/604800000),label=new Date(start.getTime()+idx*604800000);const key=label.toLocaleDateString('id-ID',{day:'numeric',month:'short'});buckets[key]=(buckets[key]||0)+r[5]});trend=Object.entries(buckets)}
@@ -825,7 +832,7 @@ function renderAch(){
  ACHD.prows.forEach(r=>{if(achSel.months.has(r[0])&&(!w||r[1]==+w)&&achSel.reps.has(r[2])&&achSel.groups.has(r[3])&&achSel.stores.has(r[4]))prodAgg[r[5]]=(prodAgg[r[5]]||0)+r[6]});
  document.getElementById('achTopProducts').innerHTML='<div class="dash-grid">'+ACHD.groups.map((g,gi)=>{if(!achSel.groups.has(gi))return '';const items=Object.entries(prodAgg).filter(([pi])=>ACHD.products[pi][1]==gi).map(([pi,n])=>[ACHD.products[pi][0],n]).sort((a,b)=>b[1]-a[1]).slice(0,5);return '<div class="tp-group"><h3 class="tp-head"><i style="background:'+(ACH_COLORS[g]||'#888')+'"></i>'+esc(g)+' <span>— 5 produk teratas</span></h3>'+achBars(items,'alt')+'</div>'}).join('')+'</div>';
  const tables=achTableRows(c);
- document.getElementById('achVsTarget').innerHTML='<p><b>Total achievement:</b> '+achFmt(c.tot.actual)+' dari target '+achFmt(c.tot.target)+' pcs <b class="'+(c.tot.p<80?'ach-red':'')+'">'+achPct(c.tot.p)+'</b></p><div class="progress"><i class="'+(c.tot.p<80?'fd-redbar':'')+'" style="width:'+Math.min(100,c.tot.p)+'%"></i></div><p class="note">Pringles: '+achFmt(c.tot.ap)+' dari target '+achFmt(c.tot.tp)+' pcs (<b class="'+(achP<80?'ach-red':'')+'">'+achPct(achP)+'</b>)<br>Kellogg: '+achFmt(c.tot.ak)+' dari target '+achFmt(c.tot.tk)+' pcs (<b class="'+(achK<80?'ach-red':'')+'">'+achPct(achK)+'</b>)<br>Tertinggi: '+esc(c.topName||'-')+' (<b class="'+(c.topP<80?'ach-red':'')+'">'+achPct(Math.max(0,c.topP))+'</b>)</p><h3>Target &amp; Pencapaian per Bulan</h3><div class="tablewrap"><table class="fd-table"><thead><tr><th>Grup Produk</th><th class="num">Aktual (Pcs)</th><th class="num">Target (Pcs)</th><th class="num">Ach.</th><th style="min-width:100px"></th></tr></thead><tbody>'+tables.monthHtml+'</tbody></table></div><h3 style="margin-top:22px">Per SPG per Grup Produk</h3><div class="tablewrap"><table class="fd-table"><thead><tr><th>SPG</th><th>Grup Produk</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Ach.</th><th style="min-width:100px"></th></tr></thead><tbody>'+tables.spgHtml+'</tbody></table></div>';
+ document.getElementById('achVsTarget').innerHTML='<p><b>Total achievement:</b> '+achFmt(c.tot.actual)+' dari target '+achFmt(c.tot.target)+' pcs <b class="'+(c.tot.p<80?'ach-red':'')+'">'+achPct(c.tot.p)+'</b></p><div class="progress"><i class="'+(c.tot.p<80?'fd-redbar':'')+'" style="width:'+Math.min(100,c.tot.p)+'%"></i></div><p class="note">Pringles: '+achFmt(c.tot.ap)+' dari target '+achFmt(c.tot.tp)+' pcs (<b class="'+(achP<80?'ach-red':'')+'">'+achPct(achP)+'</b>)<br>Kellogg: '+achFmt(c.tot.ak)+' dari target '+achFmt(c.tot.tk)+' pcs (<b class="'+(achK<80?'ach-red':'')+'">'+achPct(achK)+'</b>)<br>Tertinggi: '+esc(c.topName||'-')+' (<b class="'+(c.topP<80?'ach-red':'')+'">'+achPct(Math.max(0,c.topP))+'</b>)</p><h3>Target &amp; Pencapaian per Bulan</h3><div class="tablewrap"><table class="fd-table"><thead><tr><th>Grup Produk</th><th class="num">Aktual (Pcs)</th><th class="num">Target (Pcs)</th><th class="num">Ach.</th><th style="min-width:100px"></th></tr></thead><tbody>'+tables.monthHtml+'</tbody></table></div><h3 style="margin-top:22px">Per '+repLabel()+' per Grup Produk</h3><div class="tablewrap"><table class="fd-table"><thead><tr><th>'+repLabel()+'</th><th>Grup Produk</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Ach.</th><th style="min-width:100px"></th></tr></thead><tbody>'+tables.spgHtml+'</tbody></table></div>';
 }
 buildAchFilters();renderAch();
 
