@@ -268,6 +268,14 @@ td.num,th.num{text-align:right!important;font-variant-numeric:tabular-nums;white
 .chart-tip .tp-pcs{display:block;font-size:12px;color:#5b6b63}
 .chart-tip.on{opacity:1}
 [data-tip]{cursor:pointer}
+
+.chart-tip{min-width:118px;text-align:left}
+.chart-tip b,.chart-tip .tp-pct,.chart-tip .tp-pcs{display:block;text-align:left}
+.legend{display:flex;flex-direction:column;gap:7px}
+.legend div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:3px 6px;border-radius:7px}
+.legend div span{display:flex;align-items:center;gap:8px;min-width:0;text-align:left}
+.legend div b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:560px){.legend div{gap:8px;padding:3px 4px}.chart-tip{min-width:104px}}
 </style><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <div class="loginwrap" id="loginwrap">
  <section id="login" class="loginbox"><img class="logoimg" alt="Logo"><h2>Login Admin</h2>
