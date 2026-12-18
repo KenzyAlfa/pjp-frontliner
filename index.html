@@ -262,6 +262,9 @@ td.num,th.num{text-align:right!important;font-variant-numeric:tabular-nums;white
  .userchip .uname{display:none}
 }
 @media(max-width:560px){.dash-kpis,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:14px}.stat .big{font-size:23px}.kpi-ico{width:30px;height:30px;flex-basis:30px}}
+.chart-tip{position:fixed;z-index:9999;pointer-events:none;background:#063d2e;color:#fff;font-size:13px;font-weight:600;padding:7px 11px;border-radius:9px;box-shadow:0 6px 18px rgba(0,0,0,.28);opacity:0;transition:opacity .12s;white-space:nowrap}
+.chart-tip.on{opacity:1}
+[data-tip]{cursor:pointer}
 </style><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <div class="loginwrap" id="loginwrap">
  <section id="login" class="loginbox"><img class="logoimg" alt="Logo"><h2>Login Admin</h2>
@@ -675,6 +678,12 @@ function renderAchMap(rows,total){
   achMapMarkers.push(marker)});
  fitStoreBounds(achMap,bounds,12);
 }
+function bindChartTips(el){if(!el||el.dataset.tipBound)return;el.dataset.tipBound='1';let tip=document.querySelector('.chart-tip');if(!tip){tip=document.createElement('div');tip.className='chart-tip';document.body.appendChild(tip)}
+ const show=(t,x,y)=>{tip.textContent=t;tip.classList.add('on');const w=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(x+14,innerWidth-w-6))+'px';tip.style.top=Math.max(6,y-38)+'px'};
+ const hide=()=>tip.classList.remove('on');
+ el.addEventListener('mousemove',e=>{const n=e.target.closest('[data-tip]');n?show(n.dataset.tip,e.clientX,e.clientY):hide()});
+ el.addEventListener('mouseleave',hide);
+ el.addEventListener('click',e=>{const n=e.target.closest('[data-tip]');n?show(n.dataset.tip,e.clientX,e.clientY):hide()});}
 function renderAch(){
  const rows=achFilteredRows(),total=rows.reduce((s,r)=>s+r[5],0),c=achCalc(rows);
  const spgs=new Set(rows.map(r=>r[1])),stores=new Set(rows.map(r=>r[3])),days={};rows.forEach(r=>days[r[0]]=(days[r[0]]||0)+r[5]);
@@ -738,8 +747,9 @@ function renderAch(){
   ['Pangsa Pringles',achPct(total?pringles/total*100:0),'dari total pcs','',sparkFor('share'),true,'share','',pairFor('share')]];
  document.getElementById('achKpis').innerHTML=kpis.map(x=>'<div class="stat"><div class="row"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+kpiIco[x[6]]+'</svg></span><span>'+x[0]+'</span></div><div class="big '+(x[3]||'')+'">'+x[1]+'</div>'+(x[2]?'<p class="note">'+x[2]+'</p>':'')+x[7]+kpiSpark(x[4],x[5],x[8],momLabel)+'</div>').join('');
  const byGroup=achAgg(rows,2,ACHD.groups);let offset=0;const C=2*Math.PI*52;
- const circles=byGroup.map(([g,n])=>{const len=total?n/total*C:0;const out='<circle cx="70" cy="70" r="52" fill="none" stroke="'+(ACH_COLORS[g]||'#888')+'" stroke-width="26" stroke-dasharray="'+len+' '+C+'" stroke-dashoffset="'+(-offset)+'" transform="rotate(-90 70 70)"/>';offset+=len;return out}).join('');
- document.getElementById('achDonut').innerHTML=total?'<div class="donutwrap"><div class="donut"><svg viewBox="0 0 140 140">'+circles+'<circle cx="70" cy="70" r="38" fill="#fff"/></svg></div><div class="legend">'+byGroup.map(([g,n])=>'<div><span><i style="background:'+(ACH_COLORS[g]||'#888')+'"></i>'+esc(g)+'</span><b>'+achPct(n/total*100)+'</b></div>').join('')+'</div></div>':'<p class="note">Tidak ada data untuk filter ini.</p>';
+ const tipOf=(g,n)=>g+' — '+achFmt(n)+' pcs ('+achPct(total?n/total*100:0)+')';
+ const circles=byGroup.map(([g,n])=>{const len=total?n/total*C:0;const out='<circle cx="70" cy="70" r="52" fill="none" stroke="'+(ACH_COLORS[g]||'#888')+'" stroke-width="26" stroke-dasharray="'+len+' '+C+'" stroke-dashoffset="'+(-offset)+'" transform="rotate(-90 70 70)" data-tip="'+esc(tipOf(g,n))+'"><title>'+esc(tipOf(g,n))+'</title></circle>';offset+=len;return out}).join('');
+ bindChartTips(document.getElementById('achDonut'));document.getElementById('achDonut').innerHTML=total?'<div class="donutwrap"><div class="donut"><svg viewBox="0 0 140 140">'+circles+'<circle cx="70" cy="70" r="38" fill="#fff"/></svg></div><div class="legend">'+byGroup.map(([g,n])=>'<div data-tip="'+esc(tipOf(g,n))+'" title="'+esc(tipOf(g,n))+'"><span><i style="background:'+(ACH_COLORS[g]||'#888')+'"></i>'+esc(g)+'</span><b>'+achPct(n/total*100)+'</b></div>').join('')+'</div></div>':'<p class="note">Tidak ada data untuk filter ini.</p>';
  const topStore=achAgg(rows,3,ACHD.stores),topAccount=achAgg(rows,4,ACHD.accounts);
  document.getElementById('achTopStore').innerHTML=achBars(topStore.slice(0,10),'alt')+(topStore.length>10?'<p class="note">Menampilkan 10 dari '+topStore.length+' toko pada filter aktif.</p>':'');
  renderAchMap(rows,total);
