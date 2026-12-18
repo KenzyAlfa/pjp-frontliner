@@ -310,6 +310,7 @@ td.num,th.num{text-align:right!important;font-variant-numeric:tabular-nums;white
 .kpi-spark polyline.spark-line{fill:none;stroke:var(--mars2);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 2px rgba(23,53,43,.35))}
 .kpi-spark circle{fill:#fff;stroke:var(--green);stroke-width:1.6}
 .kpi-spark circle.spark-last{fill:var(--green);stroke:#fff;stroke-width:1.8;filter:drop-shadow(0 2px 3px rgba(23,53,43,.45))}
+.fd-table th{letter-spacing:0;font-size:11.5px}
 .rep-short{display:none}
 @media(max-width:560px){.donut{width:210px;margin:0 auto}.rep-full{display:none}.rep-short{display:inline}}
 </style><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"></head><body>
@@ -353,7 +354,7 @@ td.num,th.num{text-align:right!important;font-variant-numeric:tabular-nums;white
  <div class="card"><h3>Sales by Product Group (Pcs)</h3><div id="achDonut"></div></div>
  <div class="card"><h3>Monthly Sales (Pcs)</h3><div id="achMonthly"></div><p class="note" id="achMonthlyNote"></p></div>
  <div class="card"><h3 id="achTrendTitle">Sales Trend — pcs per minggu</h3><div id="achTrend"></div></div>
- <div class="card"><h3 id="achBySpgTitle">Sales by Sales Representative (Pcs)</h3><div id="achBySpg"></div></div>
+ <div class="card"><h3 id="achBySpgTitle">Sales by Sales Promotion Representative (Pcs)</h3><div id="achBySpg"></div></div>
  <div class="card"><h3>Top 10 Store (Pcs)</h3><div id="achTopStore"></div></div>
  <div class="card"><h3>Top 10 Account (Pcs)</h3><div id="achTopAccount"></div></div>
 </div>
@@ -592,10 +593,10 @@ const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJl
 let auth=null;try{auth=JSON.parse(sessionStorage.getItem('rr-auth')||'null')}catch(e){}
 let serverPjp={},serverPjpLoaded={},serverPjpLoading={};
 function isAdmin(){return !!(auth&&auth.role=='admin'&&String(auth.name||auth.id||'').trim().toLowerCase()=='rizki')}
-/* Label peran: super-admin tetap 'SPG', publik/karyawan 'Sales Representative'. */
-function repLabel(){return isAdmin()?'SPG':'Sales Representative'}
-function repLabelShort(){return isAdmin()?'SPG':'Sales Rep.'}
-function repLabelHtml(){return isAdmin()?'SPG':'<span class="rep-full">Sales Representative</span><span class="rep-short">Sales Rep.</span>'}
+/* Label peran: super-admin tetap 'SPG', publik/karyawan 'Sales Promotion Representative'. */
+function repLabel(){return isAdmin()?'SPG':'Sales Promotion Representative'}
+function repLabelShort(){return isAdmin()?'SPG':'Sales Promotion Rep.'}
+function repLabelHtml(){return isAdmin()?'SPG':'<span class="rep-full">Sales Promotion Representative</span><span class="rep-short">Sales Promotion Rep.</span>'}
 function myRep(){if(!auth||isAdmin())return '';const n=Object.keys(coverage).find(x=>x.toUpperCase()==String(auth.name||'').trim().toUpperCase());return n||''}
 async function sbRpc(name,args){
  const url=SB_URL+'/rest/v1/rpc/'+name;
@@ -637,7 +638,7 @@ const FD_DATA={"2026-09":{"P": [["Annisa Salsabila", "Brastagi Supermarket Cemar
 function fdPct(a,t){return t?Math.round(a/t*1000)/10:0}
 function fdTable(rows){
  let bySpg={};rows.forEach(r=>{(bySpg[r[0]]=bySpg[r[0]]||[]).push(r)});
- let html='<colgroup><col style="width:18%"><col style="width:32%"><col style="width:11%"><col style="width:11%"><col style="width:12%"><col style="width:16%"></colgroup><thead><tr><th>'+repLabelShort()+'</th><th>Store</th><th class="num">Target</th><th class="num">Aktual</th><th class="num">Ach.</th><th></th></tr></thead><tbody>';
+ let html='<colgroup><col style="width:24%"><col style="width:26%"><col style="width:11%"><col style="width:11%"><col style="width:12%"><col style="width:16%"></colgroup><thead><tr><th>'+repLabelShort()+'</th><th>Store</th><th class="num">Target</th><th class="num">Aktual</th><th class="num">Ach.</th><th></th></tr></thead><tbody>';
  let T=0,A=0;
  Object.keys(bySpg).forEach(spg=>{
   let st=0,sa=0;
