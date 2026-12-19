@@ -341,6 +341,25 @@ td.num,th.num{text-align:right!important;font-variant-numeric:tabular-nums;white
 .datewrap input[type=date]{color:transparent}
 .datewrap input[type=date]::-webkit-datetime-edit{color:transparent}
 @media(max-width:560px){.stat .row{font-size:11px;gap:6px}.kpi-ico{width:24px;height:24px;flex-basis:24px}}
+
+/* Perapihan 19 Des 2026 sore: KPI ringkas, label utuh, chart terbaca, cluster pin */
+.ach-ms summary{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;overflow-wrap:break-word}
+.stat{padding:16px}
+.stat .big{font-size:30px;margin-top:6px;line-height:1.15}
+.stat .note{margin:6px 0 0;line-height:1.4}
+.kpi-trend{margin-top:8px;min-height:26px}
+.kpi-spark{height:26px}
+.kpi-prog{margin:9px 0 3px}
+.kpi-delta{font-size:11px;padding:3px 8px}
+.ach-scope{display:block;margin-top:3px;line-height:1.35}
+.vlabel{font-size:12.5px}.mom{font-size:12px}.axis{font-size:12.5px}
+.hbar{margin-bottom:11px}.hbar .row{line-height:1.3}
+.map-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.map-tools button{padding:8px 14px;font-size:13.5px}
+.map-cluster{background:transparent;border:0}
+.map-cluster span{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:var(--mars);color:#fff;border:3px solid #fff;box-shadow:0 2px 9px #17352b66;font-size:14px;font-weight:800}
+.map-pin span{width:27px;height:27px;font-size:12px}
+@media(max-width:560px){.stat{padding:12px 11px}.stat .big{font-size:22px}.kpi-delta{font-size:10.5px}.map-cluster span{width:34px;height:34px;font-size:13px}}
 </style><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <div class="loginwrap" id="loginwrap">
  <section id="login" class="loginbox"><img class="logoimg" alt="Logo"><h2>Login Admin</h2>
@@ -387,7 +406,7 @@ td.num,th.num{text-align:right!important;font-variant-numeric:tabular-nums;white
  <div class="card"><h3 id="achTopAccountTitle">Top 10 Account (Pcs)</h3><div id="achTopAccount"></div></div>
 </div>
 <div class="card"><h3>Top Products (Pcs)</h3><div id="achTopProducts"></div></div>
-<div class="card"><h3>Peta Lokasi Store</h3><div id="achMap" class="ach-map" aria-label="Peta pencapaian per store"></div><p class="note" id="achMapNote"></p><div id="achMapList" class="pjp-map-list ach-map-list"></div></div>
+<div class="card"><h3>Peta Lokasi Store</h3><div class="map-tools"><button type="button" class="ghost" onclick="fitStoreMapView('achMap',false)">Fokus Pin Terbanyak</button><button type="button" class="ghost" onclick="fitStoreMapView('achMap',true)">Lihat Semua Pin</button></div><div id="achMap" class="ach-map" aria-label="Peta pencapaian per store"></div><p class="note" id="achMapNote"></p><div id="achMapList" class="pjp-map-list ach-map-list"></div></div>
 </section>
    <section id="freedisplay" class="hidden">
      <div class="pagehead"><p class="crumb">Free Display</p><h2>Free Display Pringles &amp; Kellogg's</h2></div>
@@ -413,7 +432,7 @@ td.num,th.num{text-align:right!important;font-variant-numeric:tabular-nums;white
      <span id="downloadActions" style="display:none"><button class="ghost" onclick="downloadExcel()">Download Excel</button>
      <button class="ghost" onclick="downloadCSV()">Download CSV</button></span></div>
      <h3 id="periode" style="margin-top:18px"></h3>
-     <div class="pjp-map-card"><h3>Peta Lokasi Store</h3><div id="pjpMap" class="pjp-map" aria-label="Peta store PJP"></div><p class="note" id="pjpMapNote"></p><div id="pjpMapList" class="pjp-map-list"></div></div><div id="cal"></div>
+     <div class="pjp-map-card"><h3>Peta Lokasi Store</h3><div class="map-tools"><button type="button" class="ghost" onclick="fitStoreMapView('pjpMap',false)">Fokus Pin Terbanyak</button><button type="button" class="ghost" onclick="fitStoreMapView('pjpMap',true)">Lihat Semua Pin</button></div><div id="pjpMap" class="pjp-map" aria-label="Peta store PJP"></div><p class="note" id="pjpMapNote"></p><div id="pjpMapList" class="pjp-map-list"></div></div><div id="cal"></div>
      <p id="saved" class="note"></p>
     </div>
    </section>
@@ -558,6 +577,7 @@ function buildRepChecks(){
 function updateRepSummary(){const names=rosterNames().filter(n=>selectedReps.has(n));document.getElementById('repSummary').textContent=!names.length?'Pilih nama':names.length==rosterNames().length?'Semua Nama':names.length==1?names[0]:names.length+' Representative dipilih'}
 function toggleRepCheck(name,on){on?selectedReps.add(name):selectedReps.delete(name);updateRepSummary();render()}
 function setRepChecks(all){selectedReps=new Set(all?rosterNames():[]);document.querySelectorAll('#repPanel input').forEach(x=>x.checked=all);updateRepSummary();render()}
+function pjpHasData(){if(month.value=='2026-12')return true;if(serverPjp[month.value]&&Object.keys(serverPjp[month.value]).length)return true;try{const c=JSON.parse(localStorage.getItem('rrPjpCache:v1:'+month.value)||'null');if(c&&c.data&&Object.keys(c.data).length){serverPjp[month.value]=c.data;return true}}catch(e){}return false}
 function pjpData(name){const base=month.value=='2026-12'?(PJP_DEC[name]||{}):{};const srv=(serverPjp[month.value]&&serverPjp[month.value][name])||null;return srv?{...base,...srv}:base}
 
 /* Geomaps PJP: koordinat & alamat store dari dashboard SPG Area West. */
@@ -567,10 +587,63 @@ function geoKey(x){return String(x).toUpperCase().replace(/[^A-Z0-9]/g,'')}
 const STORE_GEO_BY_KEY={};Object.entries(STORE_GEO).forEach(([name,g])=>STORE_GEO_BY_KEY[geoKey(name)]={...g,name});
 STORE_GEO_BY_KEY[geoKey('LOTTE MART KUNINGAN CITY')]=STORE_GEO_BY_KEY[geoKey('Lotte Kuningan City')];
 STORE_GEO_BY_KEY[geoKey('AEON BSD CITY')]=STORE_GEO_BY_KEY[geoKey('AEON Mall BSD City')];
-const ID_BOUNDS=[[-11.2,94.8],[6.2,141.2]];
-function makeStoreMap(id){const map=L.map(id,{minZoom:5,maxZoom:18,maxBounds:ID_BOUNDS,maxBoundsViscosity:1,worldCopyJump:false});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,maxNativeZoom:19,detectRetina:true,attribution:'© OpenStreetMap contributors'}).addTo(map);map.fitBounds(ID_BOUNDS);return map}
+const ID_BOUNDS=[[-18,78],[14,152]];const storeMaps={};
+function makeStoreMap(id){const map=L.map(id,{minZoom:5,maxZoom:18,maxBounds:ID_BOUNDS,maxBoundsViscosity:1,worldCopyJump:false});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,maxNativeZoom:19,detectRetina:true,attribution:'© OpenStreetMap contributors'}).addTo(map);map.setView([-6.25,106.85],10);storeMaps[id]=map;map.on('zoomend',()=>drawStorePins(map));return map}
+function clusterPin(n){return L.divIcon({className:'map-cluster',html:'<span>'+n+'</span>',iconSize:[38,38],iconAnchor:[19,19]})}
+/* Pin berdekatan digabung jadi lencana jumlah pada zoom jauh; klik lencana
+   memperbesar sampai pin bernomor terpisah. Pin tidak pernah dihilangkan. */
+function drawStorePins(map){
+ const layer=map._pinLayer,items=map._pinItems||[];if(!layer)return;
+ layer.clearLayers();const markers=new Array(items.length).fill(null);map._pinMarkers=markers;
+ if(!items.length)return;
+ const size=map.getSize(),radius=size.x<500?38:44,groups=[];
+ items.forEach((it,i)=>{
+  if(!it.latlng||(it.latlng[0]==0&&it.latlng[1]==0))return;
+  let pt=null;try{pt=map.latLngToContainerPoint(it.latlng)}catch(e){}
+  let g=null;
+  if(pt&&size.x>0){g=groups.find(g=>Math.hypot(g.x-pt.x,g.y-pt.y)<radius)}
+  if(g){g.items.push(i);g.x=(g.x*(g.items.length-1)+pt.x)/g.items.length;g.y=(g.y*(g.items.length-1)+pt.y)/g.items.length}
+  else groups.push({x:pt?pt.x:0,y:pt?pt.y:0,items:[i]});
+ });
+ groups.forEach(g=>{
+  if(g.items.length==1){const i=g.items[0],it=items[i];
+   markers[i]=L.marker(it.latlng,{icon:numberedPin((it.listIndex!=null?it.listIndex:i)+1),title:((it.listIndex!=null?it.listIndex:i)+1)+'. '+it.title}).addTo(layer).bindPopup(it.popup);
+  }else{
+   const lls=g.items.map(i=>items[i].latlng);
+   const c=lls.reduce((a,q)=>[a[0]+q[0]/lls.length,a[1]+q[1]/lls.length],[0,0]);
+   L.marker(c,{icon:clusterPin(g.items.length),zIndexOffset:1000,title:g.items.length+' store berdekatan — klik untuk memperbesar'}).addTo(layer)
+    .on('click',()=>{const b=L.latLngBounds(lls);if(b.getNorth()==b.getSouth()&&b.getEast()==b.getWest())map.setView(c,Math.min(16,map.getZoom()+3));else map.fitBounds(b,{padding:[42,42],maxZoom:Math.min(16,map.getZoom()+3)})});
+  }
+ });
+ if(map===achMap)achMapMarkers=markers;
+}
 function numberedPin(n){return L.divIcon({className:'map-pin',html:'<span><i>'+n+'</i></span>',iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-30]})}
-function fitStoreBounds(map,bounds,maxZoom){map._storeBounds=bounds;map._storeMaxZoom=maxZoom;const apply=()=>{map.invalidateSize();if(!bounds.length){map.fitBounds(ID_BOUNDS);return}if(bounds.length==1){map.setView(bounds[0],13);return}map.fitBounds(L.latLngBounds(bounds),{padding:[18,18],maxZoom:maxZoom||12,animate:false})};apply();requestAnimationFrame(apply);setTimeout(apply,350)}
+/* Tampilan awal mengikuti kelompok pin terbanyak (mis. Jabodetabek-Bandung),
+   bukan memaksa pin Medan ikut sehingga semua pin menumpuk se-Indonesia.
+   Semua pin tetap terpasang; tombol Lihat Semua Pin menampilkan semuanya. */
+function focusPinBounds(bounds){
+ if(bounds.length<4)return bounds;
+ let best=null;
+ bounds.forEach(c=>{
+  const g=bounds.filter(q=>Math.abs(q[0]-c[0])<=1.05&&Math.abs(q[1]-c[1])<=1.45);
+  if(!best||g.length>best.length)best=g;
+ });
+ return best&&best.length>=Math.ceil(bounds.length/2)?best:bounds;
+}
+function applyStoreView(map,all){
+ map.invalidateSize();
+ const bounds=all?map._storeBounds:map._focusBounds;
+ if(!bounds||!bounds.length){map.setView([-6.25,106.85],10);drawStorePins(map);return}
+ if(bounds.length==1){map.setView(bounds[0],13)}
+ else map.fitBounds(L.latLngBounds(bounds),{padding:[30,30],maxZoom:all?12:(map._storeMaxZoom||12),animate:false});
+ drawStorePins(map);
+}
+function fitStoreBounds(map,bounds,maxZoom){
+ map._storeBounds=bounds;map._focusBounds=focusPinBounds(bounds);map._storeMaxZoom=maxZoom;
+ const apply=()=>applyStoreView(map,false);
+ apply();requestAnimationFrame(apply);setTimeout(apply,350);
+}
+function fitStoreMapView(id,all){const map=storeMaps[id];if(map)applyStoreView(map,all)}
 
 function renderPjpMap(names,day){
  const byStore={};
@@ -579,17 +652,20 @@ function renderPjpMap(names,day){
  const list=document.getElementById('pjpMapList'),note=document.getElementById('pjpMapNote');
  if(!items.length){note.textContent=names.length?'Belum ada data PJP/store untuk nama dan periode terpilih.':'Pilih nama Representative dulu untuk menampilkan peta lokasi store.';list.innerHTML='';document.getElementById('pjpMap').classList.add('hidden');if(pjpMapLayer)pjpMapLayer.clearLayers();return}
  document.getElementById('pjpMap').classList.remove('hidden');
- note.textContent=items.length+' store dari PJP '+names.length+' Representative terpilih pada '+periode.textContent+(day?' (filter per tanggal)':'')+'. Klik pin atau nama store untuk alamat.';
+ note.textContent=items.length+' store dari PJP '+names.length+' Representative terpilih pada '+periode.textContent+(day?' (filter per tanggal)':'')+'. Klik pin atau nama store untuk alamat. Lencana angka = beberapa store berdekatan, klik untuk memperbesar.';
  list.innerHTML=items.map((x,i)=>{const addr=x.geo?(x.geo.addr+', '+x.geo.city):'Alamat belum tersedia';const q=encodeURIComponent((x.geo?x.geo.name:x.store)+' '+addr);return '<div class="pjp-map-item"><b>'+(i+1)+'. '+esc(x.store)+'</b><span>'+esc(addr)+'</span><br><span class="note">'+esc([...x.reps].join(', '))+' • '+x.visits+' jadwal</span><br><a href="https://www.google.com/maps/search/?api=1&query='+q+'" target="_blank" rel="noopener">Buka di Google Maps</a></div>'}).join('');
  if(!window.L){note.textContent+=' Peta interaktif belum termuat, daftar alamat tetap bisa dibuka.';return}
  if(!pjpMap){pjpMap=makeStoreMap('pjpMap');pjpMapLayer=L.layerGroup().addTo(pjpMap)}
- pjpMapLayer.clearLayers();const bounds=[];
- items.forEach((x,i)=>{if(!x.geo)return;const latlng=[x.geo.lat,x.geo.lng];bounds.push(latlng);L.marker(latlng,{icon:numberedPin(i+1),title:(i+1)+'. '+x.store}).addTo(pjpMapLayer).bindPopup('<b>'+(i+1)+'. '+esc(x.store)+'</b><br>'+esc(x.geo.addr)+', '+esc(x.geo.city)+'<br>'+esc([...x.reps].join(', '))+' • '+x.visits+' jadwal')});
- fitStoreBounds(pjpMap,bounds,13);
+  pjpMap._pinLayer=pjpMapLayer;const bounds=[];
+  pjpMap._pinItems=items.map((x,i)=>{if(!x.geo)return{latlng:[0,0],title:x.store,popup:''};const latlng=[x.geo.lat,x.geo.lng];bounds.push(latlng);return{latlng:latlng,title:x.store,popup:'<b>'+(i+1)+'. '+esc(x.store)+'</b><br>'+esc(x.geo.addr)+', '+esc(x.geo.city)+'<br>'+esc([...x.reps].join(', '))+' • '+x.visits+' jadwal'}}).filter((x,i)=>items[i].geo);
+  /* nomor pin mengikuti daftar: simpan indeks daftar pada tiap pin */
+  pjpMap._pinItems.forEach((it,k)=>{it.listIndex=items.findIndex((x,i)=>x.geo&&x.store===it.title)});
+  fitStoreBounds(pjpMap,bounds,13);
+  if(bounds.length&&pjpMap._focusBounds.length<bounds.length)note.textContent+=' Tampilan awal fokus ke '+pjpMap._focusBounds.length+' pin terbanyak dari '+bounds.length+' pin; pin lain tetap ada, pakai tombol Lihat Semua Pin.';
 }
 
 function render(){
- buildRepChecks();updateRepSummary();if(pjpWebLoading){cal.innerHTML='<p class="note">Memuat data PJP dari server…</p>';return}
+ buildRepChecks();updateRepSummary();if(pjpWebLoading&&!pjpHasData()){cal.innerHTML='<p class="note">Memuat data PJP dari server…</p>';return}
  const _ds=document.getElementById('pjpDateShow');if(_ds)_ds.textContent=pjpDate.value?pjpDate.value.slice(8,10)+'/'+pjpDate.value.slice(5,7)+'/'+pjpDate.value.slice(0,4):'dd/mm/yyyy';
  let [y,m]=month.value.split('-').map(Number),days=new Date(y,m,0).getDate();
  const selDay=(pjpDate.value&&pjpDate.value.slice(0,7)==month.value)?Number(pjpDate.value.slice(8,10)):null;
@@ -609,8 +685,8 @@ function render(){
  }).join('')+'<section class="pjp-summary"><h3>Ringkasan PJP</h3><div class="tablewrap"><table><thead><tr><th>Representative Name</th><th>EO</th><th>OFF</th><th>CUTI</th><th>Hari Kerja</th><th>SKD</th></tr></thead><tbody>'+summaryRows.map(r=>'<tr><td><b>'+esc(r.name)+'</b></td><td class="'+(r.EO?'sum-red':'')+'">'+r.EO+' kali</td><td class="'+(r.OFF?'sum-red':'')+'">'+r.OFF+' kali</td><td class="'+(r.CUTI?'sum-red':'')+'">'+r.CUTI+' kali</td><td>'+r.kerja+' kali</td><td>'+r.SKD+' kali</td></tr>').join('')+'</tbody></table></div><p class="note">Total mengikuti filter Representative Name, Month, dan Tanggal yang aktif. Hari Kerja = Pagi + Middle + Siang + SO.</p></section>';
  renderPjpMap(names,selDay);
 }
-month.onchange=()=>{if(pjpDate.value&&pjpDate.value.slice(0,7)!=month.value)pjpDate.value='';pjpWebLoading=!serverPjpLoaded[month.value];render();loadServerPjp(month.value).then(ok=>{pjpWebLoading=false;render()})};
-pjpDate.onchange=()=>{if(pjpDate.value)month.value=pjpDate.value.slice(0,7);pjpWebLoading=!serverPjpLoaded[month.value];render();loadServerPjp(month.value).then(ok=>{pjpWebLoading=false;render()})};
+month.onchange=()=>{if(pjpDate.value&&pjpDate.value.slice(0,7)!=month.value)pjpDate.value='';const m=month.value;pjpWebLoading=!serverPjpLoaded[m]&&!pjpHasData();render();loadServerPjp(m).then(()=>{if(month.value==m){pjpWebLoading=false;render()}})};
+pjpDate.onchange=()=>{if(pjpDate.value)month.value=pjpDate.value.slice(0,7);const m=month.value;pjpWebLoading=!serverPjpLoaded[m]&&!pjpHasData();render();loadServerPjp(m).then(()=>{if(month.value==m){pjpWebLoading=false;render()}})};
 function clearPjpDate(){pjpDate.value='';render()}
 function savedRows(){let [y,m]=month.value.split('-').map(Number),days=new Date(y,m,0).getDate(),selDay=(pjpDate.value&&pjpDate.value.slice(0,7)==month.value)?Number(pjpDate.value.slice(8,10)):null,rows=[];rosterNames().filter(n=>selectedReps.has(n)).forEach(name=>{let data=pjpData(name);for(let d=selDay||1;d<=(selDay||days);d++){let v=data[d]||{};rows.push([name,new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'}),d,new Date(y,m-1,d).toLocaleDateString('id-ID',{weekday:'long'}),v.shift||'-',v.store||'-'])}});return rows}
 function hasSaved(){return selectedReps.size>0}
@@ -744,7 +820,7 @@ function buildAchFilters(){
  });
  document.addEventListener('click',e=>{document.querySelectorAll('.ach-ms[open]').forEach(d=>{if(!d.contains(e.target))d.removeAttribute('open')})});
 }
-function updateAchSummary(key){const n=achSel[key].size,total=key=='months'?ACHD.months.length:key=='reps'?ACHD.reps.length:key=='groups'?ACHD.groups.length:ACHD.stores.length;let eff=n;if(key=='reps'&&achSel.months.size){const present=new Set(ACHD.rows.filter(r=>achSel.months.has(achMonthIdx(r[0]))).map(r=>r[1]));eff=[...achSel.reps].filter(i=>present.has(i)).length}document.getElementById('sum-'+key).textContent=n==0?'Tidak ada dipilih':(key=='reps'&&eff<n)?eff+' nama pada bulan terpilih':n==total?achLabels[key][0]:n==1?achLabels[key][2]([...achSel[key]][0]):n+' '+(key=='reps'?repLabel():achLabels[key][1])+' dipilih'}
+function updateAchSummary(key){const n=achSel[key].size,total=key=='months'?ACHD.months.length:key=='reps'?ACHD.reps.length:key=='groups'?ACHD.groups.length:ACHD.stores.length;let eff=n;if(key=='reps'&&achSel.months.size){const present=new Set(ACHD.rows.filter(r=>achSel.months.has(achMonthIdx(r[0]))).map(r=>r[1]));eff=[...achSel.reps].filter(i=>present.has(i)).length}const _sumEl=document.getElementById('sum-'+key);_sumEl.textContent=n==0?'Tidak ada dipilih':(key=='reps'&&eff<n)?eff+' nama pada bulan terpilih':n==total?achLabels[key][0]:n==1?achLabels[key][2]([...achSel[key]][0]):n+' '+(key=='reps'?repLabel():achLabels[key][1])+' dipilih';_sumEl.title=_sumEl.textContent}
 function toggleAchFilter(key,i,on){on?achSel[key].add(i):achSel[key].delete(i);updateAchSummary(key);renderAch()}
 function setAchFilter(key,all){const total=key=='months'?ACHD.months.length:key=='reps'?ACHD.reps.length:key=='groups'?ACHD.groups.length:ACHD.stores.length;achSel[key]=new Set(all?Array.from({length:total},(_,i)=>i):[]);document.querySelectorAll('#panel-'+key+' input').forEach(x=>x.checked=all);updateAchSummary(key);renderAch()}
 function clearAchFilters(){
@@ -765,7 +841,7 @@ function achFilteredRows(){const w=document.getElementById('achWeek').value;retu
 function achAgg(rows,idx,names){const m=new Map();rows.forEach(r=>m.set(r[idx],(m.get(r[idx])||0)+r[5]));return [...m].map(([i,n])=>[names[i],n]).sort((a,b)=>b[1]-a[1])}
 function achBars(items,cls){if(!items.length)return '<p class="note">Tidak ada data untuk filter ini.</p>';const max=Math.max(...items.map(x=>x[1]),1);return items.map(x=>'<div class="hbar '+(cls||'')+'" title="'+esc(x[0])+': '+achFmt(x[1])+' pcs"><div class="row"><span>'+esc(x[0])+'</span><b>'+achFmt(x[1])+'</b></div><div class="track"><div class="fill" style="width:'+(x[1]/max*100)+'%"></div></div></div>').join('')}
 function achShade(hex,f){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;if(f>=0){r+=(255-r)*f;g+=(255-g)*f;b+=(255-b)*f}else{r*=1+f;g*=1+f;b*=1+f}return 'rgb('+Math.round(r)+','+Math.round(g)+','+Math.round(b)+')'}
-function achBarChart(items,color){if(!items.length)return '<p class="note">Tidak ada data untuk filter ini.</p>';const max=Math.max(...items.map(x=>x[1]),1),W=640,H=240,bw=Math.min(74,520/items.length),gap=(W-80)/items.length,d=bw>34?11:bw>20?8:5,dy=d*0.62,base=192;let out='<div class="chart"><svg viewBox="0 0 '+W+' '+H+'" role="img"><polygon points="26,'+base+' 606,'+base+' '+(606+d)+','+(base+dy+3)+' '+(26+d)+','+(base+dy+3)+'" fill="#dde7df"/><line x1="26" y1="'+base+'" x2="606" y2="'+base+'" stroke="#b9c9bf" stroke-width="1.5"/>';items.forEach((x,i)=>{const h=Math.max(2,x[1]/max*142),y=base-h,cx=40+gap*i+gap/2,x0=cx-bw/2,x1=cx+bw/2;const mom=(x[2]==null||!isFinite(x[2]))?'':'<text class="mom '+(x[2]>=0?'up':'down')+'" x="'+cx+'" y="'+(y-dy-20)+'" text-anchor="middle">'+(x[2]>=0?'+':'')+achPct(x[2])+' MoM</text>';out+='<g class="bar3d"><title>'+esc(x[0])+': '+achFmt(x[1])+' pcs</title><polygon points="'+x1+','+y+' '+(x1+d)+','+(y-dy)+' '+(x1+d)+','+(base-dy)+' '+x1+','+base+'" fill="'+achShade(color,-0.38)+'"/><polygon points="'+x0+','+y+' '+(x0+d)+','+(y-dy)+' '+(x1+d)+','+(y-dy)+' '+x1+','+y+'" fill="'+achShade(color,0.42)+'"/><rect x="'+x0+'" y="'+y+'" width="'+bw+'" height="'+h+'" fill="'+color+'"/><rect x="'+x0+'" y="'+y+'" width="'+bw+'" height="'+Math.min(h,18)+'" fill="rgba(255,255,255,.13)"/></g>'+mom+'<text class="vlabel" x="'+cx+'" y="'+(y-dy-6)+'" text-anchor="middle">'+achFmt(x[1])+'</text><text class="axis" x="'+cx+'" y="218" text-anchor="middle">'+esc(x[0])+'</text>'});return out+'</svg></div>'}
+function achBarChart(items,color){if(!items.length)return '<p class="note">Tidak ada data untuk filter ini.</p>';const max=Math.max(...items.map(x=>x[1]),1),W=640,H=252,bw=Math.min(74,520/items.length),gap=(W-80)/items.length,d=bw>34?11:bw>20?8:5,dy=d*0.62,base=196,labelStep=Math.max(1,Math.ceil(items.length/9)),maxIdx=items.reduce((a,x,i)=>x[1]>items[a][1]?i:a,0),clampX=(x,t)=>Math.max(34,Math.min(W-34,x));let out='<div class="chart"><svg viewBox="0 0 '+W+' '+H+'" role="img"><polygon points="26,'+base+' 606,'+base+' '+(606+d)+','+(base+dy+3)+' '+(26+d)+','+(base+dy+3)+'" fill="#dde7df"/><line x1="26" y1="'+base+'" x2="606" y2="'+base+'" stroke="#b9c9bf" stroke-width="1.5"/>';items.forEach((x,i)=>{const h=Math.max(2,x[1]/max*142),y=base-h,cx=40+gap*i+gap/2,x0=cx-bw/2,x1=cx+bw/2;const mom=(x[2]==null||!isFinite(x[2]))?'':'<text class="mom '+(x[2]>=0?'up':'down')+'" x="'+clampX(cx)+'" y="'+(y-dy-22)+'" text-anchor="middle">'+(x[2]>=0?'+':'')+achPct(x[2])+' MoM</text>';out+='<g class="bar3d"><title>'+esc(x[0])+': '+achFmt(x[1])+' pcs</title><polygon points="'+x1+','+y+' '+(x1+d)+','+(y-dy)+' '+(x1+d)+','+(base-dy)+' '+x1+','+base+'" fill="'+achShade(color,-0.38)+'"/><polygon points="'+x0+','+y+' '+(x0+d)+','+(y-dy)+' '+(x1+d)+','+(y-dy)+' '+x1+','+y+'" fill="'+achShade(color,0.42)+'"/><rect x="'+x0+'" y="'+y+'" width="'+bw+'" height="'+h+'" fill="'+color+'"/><rect x="'+x0+'" y="'+y+'" width="'+bw+'" height="'+Math.min(h,18)+'" fill="rgba(255,255,255,.13)"/></g>'+mom+((items.length<=9||i==maxIdx||i==items.length-1)?'<text class="vlabel" x="'+clampX(cx)+'" y="'+(y-dy-6)+'" text-anchor="middle">'+achFmt(x[1])+'</text>':'')+((i%labelStep==0||i==items.length-1)?'<text class="axis" x="'+clampX(cx)+'" y="224" text-anchor="middle">'+esc(x[0])+'</text>':'')});return out+'</svg></div>'}
 function achCalc(rows){
  const w=document.getElementById('achWeek').value,div=w?4:1,useP=achSel.groups.has(ACHD.groups.indexOf('Pringles')),useK=achSel.groups.has(ACHD.groups.indexOf('Kellogg'));
  const perMonth={},perSpg={};
@@ -784,22 +860,21 @@ function achTableRows(c){
  return {monthHtml:monthHtml||'<tr><td class="note" colspan="5">Tidak ada data target untuk filter ini.</td></tr>',spgHtml:spgHtml||'<tr><td class="note" colspan="6">Tidak ada data target untuk filter ini.</td></tr>'};
 }
 let achMap=null,achMapLayer=null,achMapRetry=false,achMapMarkers=[];
-function focusAchStore(i){const m=achMapMarkers[i];if(!m||!achMap)return;achMap.setView(m.getLatLng(),Math.max(achMap.getZoom(),12));m.openPopup();document.getElementById('achMap').scrollIntoView({behavior:'smooth',block:'center'})}
+function focusAchStore(i){if(!achMap||!achMap._pinItems||!achMap._pinItems[i])return;achMap.setView(achMap._pinItems[i].latlng,15);document.getElementById('achMap').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>{drawStorePins(achMap);const m=achMapMarkers[i];if(m)m.openPopup()},420)}
 function renderAchMap(rows,total){
  const note=document.getElementById('achMapNote'),list=document.getElementById('achMapList');if(!note||!list)return;
  const agg={};rows.forEach(r=>{const store=ACHD.stores[r[3]];if(!agg[store])agg[store]={store,n:0,reps:new Set()};agg[store].n+=r[5];agg[store].reps.add(ACHD.reps[r[1]])});
  const items=Object.values(agg).sort((a,b)=>b.n-a.n).map(x=>({...x,geo:STORE_GEO_BY_KEY[geoKey(x.store)]}));
  if(!items.length){note.textContent='Tidak ada store pada filter aktif.';list.innerHTML='';achMapMarkers=[];if(achMapLayer)achMapLayer.clearLayers();return}
- note.textContent=items.length+' store pada filter aktif • total '+achFmt(total)+' pcs. Pin bernomor sesuai daftar di bawah peta; klik pin atau daftar untuk alamat, '+repLabel()+', dan pcs.';
+ note.textContent=items.length+' store pada filter aktif • total '+achFmt(total)+' pcs. Pin bernomor sesuai daftar di bawah peta; klik pin atau daftar untuk alamat, '+repLabel()+', dan pcs. Lencana angka = beberapa store berdekatan, klik untuk memperbesar.';
  list.innerHTML=items.map((x,i)=>{const addr=x.geo?(x.geo.addr+', '+x.geo.city):'Alamat belum tersedia';const q=encodeURIComponent((x.geo?x.geo.name:x.store)+' '+addr);const pct=total?x.n/total*100:0;return '<div class="pjp-map-item"><b>'+(i+1)+'. '+esc(x.store)+'</b><span>'+esc(addr)+'</span><br><span class="note">'+repLabel()+': '+esc([...x.reps].join(', '))+' • Penjualan: <b>'+achFmt(x.n)+' pcs</b> • Kontribusi '+achPct(pct)+' dari total penjualan filter</span><br><button type="button" class="ghost" style="padding:6px 10px;margin:6px 6px 0 0" onclick="focusAchStore('+i+')">Lihat Pin</button><a href="https://www.google.com/maps/search/?api=1&query='+q+'" target="_blank" rel="noopener">Buka di Google Maps</a></div>'}).join('');
  if(!window.L){if(!achMapRetry){achMapRetry=true;setTimeout(()=>{achMapRetry=false;renderAch()},700)}return}
  if(!achMap){achMap=makeStoreMap('achMap');achMapLayer=L.layerGroup().addTo(achMap)}
- achMapLayer.clearLayers();achMapMarkers=[];const bounds=[];
- items.forEach((x,i)=>{if(!x.geo){achMapMarkers.push(null);return}const pct=total?x.n/total*100:0,latlng=[x.geo.lat,x.geo.lng];bounds.push(latlng);
-  const marker=L.marker(latlng,{icon:numberedPin(i+1),title:(i+1)+'. '+x.store}).addTo(achMapLayer)
-   .bindPopup('<b>'+(i+1)+'. '+esc(x.store)+'</b><br>'+esc(x.geo.addr)+', '+esc(x.geo.city)+'<br>'+repLabel()+': '+esc([...x.reps].join(', '))+'<br>Penjualan: <b>'+achFmt(x.n)+' pcs</b> • Kontribusi '+achPct(pct)+' dari total penjualan filter<br><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.geo.name+' '+x.geo.addr+', '+x.geo.city)+'" target="_blank" rel="noopener">Buka di Google Maps</a>');
-  achMapMarkers.push(marker)});
- fitStoreBounds(achMap,bounds,12);
+  achMap._pinLayer=achMapLayer;const bounds=[];
+  achMap._pinItems=items.map((x,i)=>{const pct=total?x.n/total*100:0;if(!x.geo)return{latlng:[0,0],title:x.store,popup:'',listIndex:i};const latlng=[x.geo.lat,x.geo.lng];bounds.push(latlng);
+   return{latlng:latlng,title:x.store,listIndex:i,popup:'<b>'+(i+1)+'. '+esc(x.store)+'</b><br>'+esc(x.geo.addr)+', '+esc(x.geo.city)+'<br>'+repLabel()+': '+esc([...x.reps].join(', '))+'<br>Penjualan: <b>'+achFmt(x.n)+' pcs</b> • Kontribusi '+achPct(pct)+' dari total penjualan filter<br><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.geo.name+' '+x.geo.addr+', '+x.geo.city)+'" target="_blank" rel="noopener">Buka di Google Maps</a>'}});
+  fitStoreBounds(achMap,bounds,12);
+  if(bounds.length&&achMap._focusBounds.length<bounds.length)note.textContent+=' Tampilan awal fokus ke '+achMap._focusBounds.length+' pin terbanyak dari '+bounds.length+' pin; pin lain tetap ada, pakai tombol Lihat Semua Pin.';
 }
 function bindChartTips(el){if(!el||el.dataset.tipBound)return;el.dataset.tipBound='1';let tip=document.querySelector('.chart-tip');if(!tip){tip=document.createElement('div');tip.className='chart-tip';document.body.appendChild(tip)}
  const show=(t,x,y)=>{tip.innerHTML='<b></b><span class="tp-pct"></span><span class="tp-pcs"></span>';tip.querySelector('b').textContent=t.split('|')[0];tip.querySelector('.tp-pct').textContent=t.split('|')[1];tip.querySelector('.tp-pcs').textContent=t.split('|')[2];tip.classList.add('on');const w=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(x+14,innerWidth-w-6))+'px';tip.style.top=Math.max(6,y-38)+'px'};
@@ -834,7 +909,7 @@ function renderAch(){
   share:kpiMTot.map((t,i)=>t?kpiMPring[i]/t*100:0)};
  const cmpIdx=monthIdx.length>1?[monthIdx[monthIdx.length-2],monthIdx[monthIdx.length-1]]:(monthIdx.length==1&&monthIdx[0]>0?[monthIdx[0]-1,monthIdx[0]]:null);
  const momPartial=cmpIdx?achPartialLabel(ACHD.months[cmpIdx[1]]):'',cmpBelum=cmpIdx?achPeriodBelumMulai(ACHD.months[cmpIdx[1]],weekVal):false;
- const momLabel=cmpIdx?' MoM '+achMonthShort(ACHD.months[cmpIdx[1]])+(momPartial?' ('+momPartial+')':'')+' vs '+achMonthShort(ACHD.months[cmpIdx[0]]):'';
+ const momLabel=cmpIdx?' MoM '+achMonthShort(ACHD.months[cmpIdx[1]])+' vs '+achMonthShort(ACHD.months[cmpIdx[0]]):'';
  function monthMetric(mi){const w=document.getElementById('achWeek').value,div=w?4:1,useP=achSel.groups.has(ACHD.groups.indexOf('Pringles')),useK=achSel.groups.has(ACHD.groups.indexOf('Kellogg'));
   const rr=ACHD.rows.filter(r=>achMonthIdx(r[0])==mi&&achSel.reps.has(r[1])&&achSel.groups.has(r[2])&&achSel.stores.has(r[3])&&(!w||achWeekOf(r[0])==+w));
   const tot=rr.reduce((s,r)=>s+r[5],0),dd={};rr.forEach(r=>dd[r[0]]=(dd[r[0]]||0)+r[5]);const ad=Object.keys(dd).length;
@@ -867,7 +942,9 @@ function renderAch(){
    else if(prev){const d=(cur/prev-1)*100;delta='<span class="kpi-delta '+(d>0.05?'up':d<-0.05?'down':'')+'">'+(d>0.05?'▲ ':d<-0.05?'▼ ':'')+achPct(Math.abs(d))+(label||'')+'</span>'}}
   return '<div class="kpi-trend"><svg class="kpi-spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+line+'<circle class="spark-last" cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="3.4"/></svg>'+delta+'</div>'}
  function kpiProg(p,use){if(!use)return '';return '<div class="kpi-prog"><i class="'+(p<80?'low':'')+'" style="width:'+Math.min(100,Math.max(0,p))+'%"></i></div><div class="kpi-prog-label"><span>0%</span><span>Target 100%</span></div>'}
- const achScope=Object.keys(c.perSpg).length+' '+repLabel()+' dipilih • '+([...achSel.months].sort().map(mi=>achMonthName(ACHD.months[mi])).join(', ')||'tidak ada bulan dipilih')+(achSel.stores.size<ACHD.stores.length?' • '+achSel.stores.size+' toko dipilih':' • Semua toko')+(weekVal?' • Minggu '+weekVal:'')+(belumNote?' • '+belumNote:'')+(partialNote?' • '+partialNote:'');
+ const _selM=[...achSel.months].sort((a,b)=>a-b);
+  const _monthScope=!_selM.length?'tidak ada bulan dipilih':_selM.length==1?achMonthName(ACHD.months[_selM[0]]):(_selM[_selM.length-1]-_selM[0]==_selM.length-1?achMonthShort(ACHD.months[_selM[0]])+'–'+achMonthShort(ACHD.months[_selM[_selM.length-1]])+' '+ACHD.months[_selM[_selM.length-1]].slice(0,4):_selM.map(mi=>achMonthShort(ACHD.months[mi])).join(', ')+' '+ACHD.months[_selM[_selM.length-1]].slice(0,4));
+  const achScope=Object.keys(c.perSpg).length+' Representative dipilih • '+_monthScope+(achSel.stores.size<ACHD.stores.length?' • '+achSel.stores.size+' toko dipilih':' • Semua toko')+(weekVal?' • Minggu '+weekVal:'')+(belumNote?' • '+belumNote:'')+(partialNote?' • data s.d. '+partialNote.replace(/^.*?data s\.d\. /,'').replace(/ \(belum sebulan penuh\)$/,''):'');
  const kpis=[
   ['Total '+repLabelHtml()+' ',spgs.size,'pada filter aktif','',sparkFor('spg'),false,'spg','',pairFor('spg')],
   ['Store Coverage',stores.size,'store pada filter aktif','',sparkFor('store'),false,'store','',pairFor('store')],
@@ -897,7 +974,7 @@ function renderAch(){
  document.getElementById('achTopAccountTitle').textContent=(topAccount.length?'Top '+Math.min(10,topAccount.length)+' ':'')+'Account (Pcs)';
  document.getElementById('achTopAccount').innerHTML=achBars(topAccount.slice(0,10),'olive')+(topAccount.length>10?'<p class="note">Menampilkan 10 dari '+topAccount.length+' account pada filter aktif.</p>':'');
  document.getElementById('achBySpg').innerHTML=achBars(achAgg(rows,1,ACHD.reps),'');
- const monthly=[...achSel.months].sort().map(mi=>{const m=ACHD.months[mi],partial=achPartialLabel(m),belum=achPeriodBelumMulai(m,weekVal);return [achMonthName(m)+(belum&&weekVal?' (Minggu '+weekVal+' belum mulai)':partial?' ('+partial+')':''),rows.filter(r=>achMonthIdx(r[0])==mi).reduce((s,r)=>s+r[5],0),null,m]});monthly.forEach((x,i)=>{x[2]=i&&monthly[i-1][1]&&!achPeriodBelumMulai(x[3],weekVal)?(x[1]/monthly[i-1][1]-1)*100:null});
+ const monthly=[...achSel.months].sort().map(mi=>{const m=ACHD.months[mi],partial=achPartialLabel(m),belum=achPeriodBelumMulai(m,weekVal);return [achMonthShort(m)+' '+m.slice(0,4)+(belum&&weekVal?' (Minggu '+weekVal+')':''),rows.filter(r=>achMonthIdx(r[0])==mi).reduce((s,r)=>s+r[5],0),null,m]});monthly.forEach((x,i)=>{x[2]=i&&monthly[i-1][1]&&!achPeriodBelumMulai(x[3],weekVal)?(x[1]/monthly[i-1][1]-1)*100:null});
  const selGroups=ACHD.groups.filter((g,gi)=>achSel.groups.has(gi));
  document.getElementById('achMonthlyTitle').textContent='Monthly Sales — '+(selGroups.length==ACHD.groups.length?'Semua Brand':selGroups.length?selGroups.map(brandLabel).join(' + '):'Tidak Ada Brand Dipilih')+' (Pcs)';
  document.getElementById('achMonthly').innerHTML=monthly.some(x=>x[1]>0)?achBarChart(monthly,'#0b2a6b'):'<p class="note">Tidak ada data untuk filter ini.</p>';
