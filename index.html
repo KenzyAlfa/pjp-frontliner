@@ -162,7 +162,7 @@ body.show-login{overflow:hidden}
 .createdby{text-align:center;color:var(--muted);font-size:13px;font-weight:700;padding:16px 10px 22px}.credit-logo{display:block;width:64px;height:64px;object-fit:cover;border-radius:50%;margin:8px auto 0;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .ach-map{height:520px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#e8f2ee;z-index:0}.ach-pin-label{background:#fff;border:1px solid #b9cec4;border-radius:8px;box-shadow:0 2px 8px #17352b26;color:#17352b;font-size:11px;font-weight:700;line-height:1.25;padding:3px 6px;text-align:center}.ach-pin-label:before{display:none}@media(max-width:640px){.ach-map{height:420px}}
 /* geomaps PJP */
-.pjp-map-card{margin-top:18px}.pjp-map{height:460px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#e8f2ee;z-index:0}.pjp-map-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:12px}.pjp-map-item{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfdfc}.pjp-map-item b{display:block}.pjp-map-item a{color:var(--green);font-weight:700;text-decoration:none}.leaflet-container{font:inherit}
+.pjp-map-card{margin-top:18px}.pjp-map{height:460px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#e8f2ee;z-index:0}.pjp-map-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:12px}.pjp-map-item{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfdfc}.pjp-map-item b{display:block}.pjp-map-item a{color:var(--green);font-weight:700;text-decoration:none}.leaflet-container{font:inherit}.leaflet-container img.leaflet-tile{max-width:none!important}
 @media(max-width:640px){.pjp-map{height:360px}}
 .cover-chip{display:inline-block;background:#e8f3ee;border:1px solid var(--line);border-radius:999px;padding:6px 12px;margin:0 8px 8px 0;font-weight:700;font-size:14px}.savebar{position:sticky;bottom:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:16px;box-shadow:0 8px 24px rgba(0,0,0,.12)}.savebar .primary{width:100%;font-size:18px;padding:14px}.ach-red{color:var(--red)!important}
 /* responsive laptop/zoom + geomaps (tanpa redesign) */
@@ -215,7 +215,7 @@ html,body,body *:not(#uid):not(#pin){caret-color:transparent!important}
 .stat{position:relative;overflow:hidden}
 .stat:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,var(--mars),var(--green))}
 .stat .row{justify-content:flex-start;gap:9px;font-weight:700;color:var(--muted)}
-.stat .row>span:last-child{min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.stat .row>span:last-child{min-width:0;overflow-wrap:break-word;line-height:1.25}
 .kpi-ico{width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:#e9eff8;color:var(--mars);display:inline-flex;align-items:center;justify-content:center}
 .kpi-ico svg{width:19px;height:19px;stroke:currentColor}
 .stat .big{margin-top:8px}
@@ -326,7 +326,7 @@ td.num,th.num{text-align:right!important;font-variant-numeric:tabular-nums;white
 #freedisplay .fd-grid{grid-template-columns:minmax(0,1fr)}
 @media(max-width:700px){#freedisplay .tablewrap{overflow-x:auto}#freedisplay .fd-table{min-width:540px}}
 #freedisplay .tablewrap{max-height:none;overflow-x:auto;overflow-y:visible}
-@media(max-width:820px){.ach-filters,.fd-filters{position:relative;z-index:40}.ach-panel{left:auto;right:0;width:min(320px,calc(100vw - 32px));z-index:60}}
+@media(max-width:820px){.ach-filters,.fd-filters{position:relative;top:auto;z-index:40}.ach-panel{left:auto;right:0;width:min(320px,calc(100vw - 32px));z-index:60}}
 #achVsTarget .tablewrap{overflow-x:auto}
 @media(max-width:700px){#achVsTarget .fd-table{min-width:640px}}
 .rep-full{display:inline!important}.rep-short{display:none!important}
@@ -340,6 +340,7 @@ td.num,th.num{text-align:right!important;font-variant-numeric:tabular-nums;white
 .datewrap .date-show{position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:16px;color:var(--ink);background:#fff;padding-right:8px;z-index:1}
 .datewrap input[type=date]{color:transparent}
 .datewrap input[type=date]::-webkit-datetime-edit{color:transparent}
+@media(max-width:560px){.stat .row{font-size:11px;gap:6px}.kpi-ico{width:24px;height:24px;flex-basis:24px}}
 </style><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <div class="loginwrap" id="loginwrap">
  <section id="login" class="loginbox"><img class="logoimg" alt="Logo"><h2>Login Admin</h2>
@@ -487,7 +488,7 @@ function logout(){auth=null;sessionStorage.removeItem('user');sessionStorage.rem
 function paintAvatar(){const photo=auth&&auth.photo_url;if(photo){uavatar.innerHTML='';const img=document.createElement('img');img.src=photo;img.alt='Foto profil '+user;uavatar.appendChild(img)}else uavatar.textContent=(user||'?').charAt(0).toUpperCase()}
 function openPhoto(){if(!isAdmin())return;pvName.textContent=user||'';photoMsg.textContent='';const photo=auth&&auth.photo_url;pvBig.innerHTML='';if(photo){const img=document.createElement('img');img.src=photo;img.alt='Foto profil '+user;pvBig.appendChild(img)}else pvBig.textContent=(user||'?').charAt(0).toUpperCase();photoRemove.style.display=photo?'':'none';photoview.hidden=false}
 function closePhoto(){photoview.hidden=true}
-document.addEventListener('keydown',e=>{if(e.key=='Escape')closePhoto()});
+document.addEventListener('keydown',e=>{if(e.key!='Escape')return;closePhoto();document.querySelectorAll('details.ach-ms[open]').forEach(d=>d.removeAttribute('open'));const lw=document.getElementById('loginwrap');if(lw&&lw.style.display!='none'&&typeof enterPublic=='function'&&!auth)enterPublic()});
 /* Klik menu/area non-kolom melepas fokus kolom sebelumnya, jadi garis kursor tidak tertinggal. */
 document.addEventListener('pointerdown',e=>{const a=document.activeElement;if(!a||a.id=='uid'||a.id=='pin')return;if(!/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&!a.isContentEditable)return;if(e.target.closest('input,select,textarea,label,[contenteditable]'))return;a.blur()},true);
 async function savePhotoUrl(url){
@@ -546,7 +547,7 @@ let selectedReps=new Set(),repChecksBuilt=false;
 /* Roster mengikuti data PJP bulan terpilih (Rizki 19 Des 2026):
    Desember 9 orang, Annisa hanya roster September, dst. */
 let pjpWebLoading=false;
-function rosterNames(){if(month.value>'2026-12')return Object.keys(coverage).sort();const d=serverPjp[month.value];if(serverPjpLoaded[month.value]&&d&&Object.keys(d).length)return Object.keys(d).sort();if(serverPjpLoaded[month.value]&&month.value!='2026-12')return [];return Object.keys(coverage)}
+function rosterNames(){if(month.value>'2026-12')return Object.keys(PJP_DEC).sort();const d=serverPjp[month.value];if(serverPjpLoaded[month.value]&&d&&Object.keys(d).length)return Object.keys(d).sort();if(serverPjpLoaded[month.value]&&month.value!='2026-12')return [];return Object.keys(coverage)}
 function pjpDisplayName(n){return n=='RIRIN YULIYANTI'?'Ririn Yulianti':String(n).toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase())}
 function pjpKey(name){return 'pjp-'+name+'-'+month.value}
 function buildRepChecks(){
@@ -567,7 +568,7 @@ const STORE_GEO_BY_KEY={};Object.entries(STORE_GEO).forEach(([name,g])=>STORE_GE
 STORE_GEO_BY_KEY[geoKey('LOTTE MART KUNINGAN CITY')]=STORE_GEO_BY_KEY[geoKey('Lotte Kuningan City')];
 STORE_GEO_BY_KEY[geoKey('AEON BSD CITY')]=STORE_GEO_BY_KEY[geoKey('AEON Mall BSD City')];
 const ID_BOUNDS=[[-11.2,94.8],[6.2,141.2]];
-function makeStoreMap(id){const map=L.map(id,{minZoom:5,maxBounds:ID_BOUNDS,maxBoundsViscosity:1,worldCopyJump:false});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);map.fitBounds(ID_BOUNDS);return map}
+function makeStoreMap(id){const map=L.map(id,{minZoom:5,maxZoom:18,maxBounds:ID_BOUNDS,maxBoundsViscosity:1,worldCopyJump:false});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,maxNativeZoom:19,detectRetina:true,attribution:'© OpenStreetMap contributors'}).addTo(map);map.fitBounds(ID_BOUNDS);return map}
 function numberedPin(n){return L.divIcon({className:'map-pin',html:'<span><i>'+n+'</i></span>',iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-30]})}
 function fitStoreBounds(map,bounds,maxZoom){map._storeBounds=bounds;map._storeMaxZoom=maxZoom;const apply=()=>{map.invalidateSize();if(!bounds.length){map.fitBounds(ID_BOUNDS);return}if(bounds.length==1){map.setView(bounds[0],13);return}map.fitBounds(L.latLngBounds(bounds),{padding:[18,18],maxZoom:maxZoom||12,animate:false})};apply();requestAnimationFrame(apply);setTimeout(apply,350)}
 
