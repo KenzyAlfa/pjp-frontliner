@@ -516,15 +516,18 @@ document.getElementById('photoInput').addEventListener('change',function(){
 });
 function show(id){['ach','freedisplay','pjp'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!=id));document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('active',b.dataset.page==id));window.scrollTo(0,0);if(id=='pjp')setTimeout(()=>{if(pjpMap)pjpMap.invalidateSize();else render()},50);if(id=='ach')setTimeout(()=>{renderAch();if(achMap)achMap.invalidateSize()},50);if(id=='pjp')loadServerPjp(month.value).then(ok=>{if(ok)render()})}
 let selectedReps=new Set(),repChecksBuilt=false;
+/* Roster mengikuti data PJP bulan terpilih (Rizki 19 Des 2026):
+   Desember 9 orang, Annisa hanya roster September, dst. */
+function rosterNames(){const d=serverPjp[month.value];return (serverPjpLoaded[month.value]&&d&&Object.keys(d).length)?Object.keys(d).sort():Object.keys(coverage)}
 function pjpKey(name){return 'pjp-'+name+'-'+month.value}
 function buildRepChecks(){
- if(repChecksBuilt)return;repChecksBuilt=true;
- document.getElementById('repPanel').innerHTML='<div class="acts"><button type="button" onclick="setRepChecks(true)">Pilih semua</button><button type="button" onclick="setRepChecks(false)">Hapus semua</button></div>'+Object.keys(coverage).map(n=>'<label class="ach-opt"><input type="checkbox" value="'+esc(n)+'" '+(selectedReps.has(n)?'checked':'')+' onchange="toggleRepCheck(this.value,this.checked)"><span>'+esc(n)+'</span></label>').join('');
+ const rk=month.value+':'+rosterNames().join('|');if(repChecksBuilt===rk)return;repChecksBuilt=rk;
+ document.getElementById('repPanel').innerHTML='<div class="acts"><button type="button" onclick="setRepChecks(true)">Pilih semua</button><button type="button" onclick="setRepChecks(false)">Hapus semua</button></div>'+rosterNames().map(n=>'<label class="ach-opt"><input type="checkbox" value="'+esc(n)+'" '+(selectedReps.has(n)?'checked':'')+' onchange="toggleRepCheck(this.value,this.checked)"><span>'+esc(n)+'</span></label>').join('');
  document.addEventListener('click',e=>{const d=document.getElementById('repDetails');if(d&&d.open&&!d.contains(e.target))d.removeAttribute('open')});
 }
-function updateRepSummary(){const names=Object.keys(coverage).filter(n=>selectedReps.has(n));document.getElementById('repSummary').textContent=!names.length?'-':names.length==Object.keys(coverage).length?'Semua Nama':names.length==1?names[0]:names.length+' Representative dipilih'}
+function updateRepSummary(){const names=rosterNames().filter(n=>selectedReps.has(n));document.getElementById('repSummary').textContent=!names.length?'-':names.length==rosterNames().length?'Semua Nama':names.length==1?names[0]:names.length+' Representative dipilih'}
 function toggleRepCheck(name,on){on?selectedReps.add(name):selectedReps.delete(name);updateRepSummary();render()}
-function setRepChecks(all){selectedReps=new Set(all?Object.keys(coverage):[]);document.querySelectorAll('#repPanel input').forEach(x=>x.checked=all);updateRepSummary();render()}
+function setRepChecks(all){selectedReps=new Set(all?rosterNames():[]);document.querySelectorAll('#repPanel input').forEach(x=>x.checked=all);updateRepSummary();render()}
 function pjpData(name){const base=month.value=='2026-12'?(PJP_DEC[name]||{}):{};const srv=(serverPjp[month.value]&&serverPjp[month.value][name])||null;return srv?{...base,...srv}:base}
 
 /* Geomaps PJP: koordinat & alamat store dari dashboard SPG Area West. */
@@ -558,7 +561,7 @@ function render(){
  let [y,m]=month.value.split('-').map(Number),days=new Date(y,m,0).getDate();
  const selDay=(pjpDate.value&&pjpDate.value.slice(0,7)==month.value)?Number(pjpDate.value.slice(8,10)):null;
  periode.textContent=selDay?('Tanggal '+selDay+' '+new Date(y,m-1,selDay).toLocaleDateString('id-ID',{month:'long',year:'numeric'})+' ('+new Date(y,m-1,selDay).toLocaleDateString('id-ID',{weekday:'long'})+')'):('Bulan '+new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'}));
- const names=Object.keys(coverage).filter(n=>selectedReps.has(n));
+ const names=rosterNames().filter(n=>selectedReps.has(n));
  if(!names.length){cal.innerHTML='<p class="note">Centang minimal satu Representative Name untuk menampilkan PJP.</p>';renderPjpMap([],selDay);return}
  const summaryRows=[];
  cal.innerHTML=names.map(name=>{
@@ -576,7 +579,7 @@ function render(){
 month.onchange=()=>{if(pjpDate.value&&pjpDate.value.slice(0,7)!=month.value)pjpDate.value='';render();loadServerPjp(month.value).then(ok=>{if(ok)render()})};
 pjpDate.onchange=()=>{if(pjpDate.value)month.value=pjpDate.value.slice(0,7);render()};
 function clearPjpDate(){pjpDate.value='';render()}
-function savedRows(){let [y,m]=month.value.split('-').map(Number),days=new Date(y,m,0).getDate(),selDay=(pjpDate.value&&pjpDate.value.slice(0,7)==month.value)?Number(pjpDate.value.slice(8,10)):null,rows=[];Object.keys(coverage).filter(n=>selectedReps.has(n)).forEach(name=>{let data=pjpData(name);for(let d=selDay||1;d<=(selDay||days);d++){let v=data[d]||{};rows.push([name,new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'}),d,new Date(y,m-1,d).toLocaleDateString('id-ID',{weekday:'long'}),v.shift||'-',v.store||'-'])}});return rows}
+function savedRows(){let [y,m]=month.value.split('-').map(Number),days=new Date(y,m,0).getDate(),selDay=(pjpDate.value&&pjpDate.value.slice(0,7)==month.value)?Number(pjpDate.value.slice(8,10)):null,rows=[];rosterNames().filter(n=>selectedReps.has(n)).forEach(name=>{let data=pjpData(name);for(let d=selDay||1;d<=(selDay||days);d++){let v=data[d]||{};rows.push([name,new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'}),d,new Date(y,m-1,d).toLocaleDateString('id-ID',{weekday:'long'}),v.shift||'-',v.store||'-'])}});return rows}
 function hasSaved(){return selectedReps.size>0}
 function esc(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fileName(ext){let[y,m]=month.value.split('-').map(Number),label=new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'}).replace(/\s+/g,'-'),day=(pjpDate.value&&pjpDate.value.slice(0,7)==month.value)?Number(pjpDate.value.slice(8,10))+'-':'';return 'PJP-'+day+label+'.'+ext}
